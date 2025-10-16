@@ -19,6 +19,7 @@
 using namespace std;
 
 int sharedVar;
+std::mutex mtx;
 
 void run(int tid)
 {
@@ -30,6 +31,7 @@ int main()
 
     // Create and start threads
     PcoThread t0(run, 0);
+    usleep(100);
     PcoThread t1(run, 1);
 
     sharedVar = 2;

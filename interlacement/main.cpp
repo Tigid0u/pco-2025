@@ -15,6 +15,7 @@
 #include <signal.h>
 
 #include <pcosynchro/pcothread.h>
+#include <pcosynchro/pcologger.h>
 
 using namespace std;
 
@@ -29,13 +30,14 @@ void signalHandler(int)
 void run(int tid)
 {
     while(programRunning) {
-        // TODO
+        logger() << "Thread " << tid << " is running" << std::endl;
     }
 }
 
 
 int main()
 {
+    logger().setVerbosity(1);
     // Get the SIGINT (ctrl+c) sent from the user to end
     // the program execution in a clean way
     signal(SIGINT, signalHandler);
