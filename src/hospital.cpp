@@ -54,46 +54,35 @@ void Hospital::updateRehab() {
 
     mutex.lock();
     // Decrement le days the patient has to stay in the hospital and free the rehabilitated patients
-    /*for (auto it = rehabPatients.begin(); it != rehabPatients.end(); ) {
+    for (auto it = this->rehabPatients.begin(); it != this->rehabPatients.end();) {
         if (it->daysRemaining > 0)
-            it->daysRemaining--;
+            (it->daysRemaining)--;
 
         if (it->daysRemaining == 0) {
-            it = rehabPatients.erase(it);
-            nbFreed++;
+            // return the next it otherwise, we would have iterator issues
+            it = this->rehabPatients.erase(it);
+
+            this->nbFreed++;
             nbPatientDoneRehab++;
             stocks[ItemType::RehabPatient]--;
         } else {
-            ++it;
+            std::next(it);
         }
-    }*/
-    for (int i = 0; i < this->rehabPatients.size(); ++i) {
-        std::cout << this->rehabPatients[i].daysRemaining << " ";
     }
-    std::cout << std::endl;
-    std::cout << "Number of rehab patients from stocks: " << stocks[ItemType::RehabPatient]
-              << ", from deque table: " << this->rehabPatients.size() << std::endl;
 
     // Send bill to insurance
     if (nbPatientDoneRehab) {
-        /*this->insurance->invoice(getCostPerService(ServiceType::Rehab)
-                                 * nbPatientDoneRehab, this);*/
-        this->pay(getCostPerService(ServiceType::Rehab) * nbPatientDoneRehab);
+        this->insurance->invoice(getCostPerService(ServiceType::Rehab)
+                                 * nbPatientDoneRehab, this);
     }
 
     mutex.unlock();
 }
 
 void Hospital::payNursingStaff() {
-
     // TODO
 
     mutex.lock();
-    // Pay every nurses
-    /*for (auto &nurse : this->clinics) {
-        nurse->money += getEmployeeSalary(EmployeeType::NursingStaff);
-    }*/
-
     // Update the amount of money hold by the hospital and the number of employees paid.
     this->money -= (getEmployeeSalary(EmployeeType::NursingStaff) * this->nbNursingStaff);
     this->nbEmployeesPaid += this->nbNursingStaff;
@@ -102,9 +91,10 @@ void Hospital::payNursingStaff() {
 
 void Hospital::pay(int bill) {
     // TODO
-    mutex.lock();
+
+    mutexPay.lock();
     this->money += bill;
-    mutex.unlock();
+    mutexPay.unlock();
 }
 
 int Hospital::transfer(ItemType what, int qty) {
