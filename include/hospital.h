@@ -1,9 +1,19 @@
 #ifndef HOSPITAL_H
 #define HOSPITAL_H
 
+#define REHAB_TIME 5
+
 #include <vector>
+#include <deque>
 #include <pcosynchro/pcomutex.h>
 #include "seller.h"
+
+/**
+ * @brief The RehabPatient class will hold informations needed for a rehab patient.
+ */
+struct RehabPatient {
+    int daysRemaining;
+};
 
 /**
  * @class Hospital
@@ -105,6 +115,8 @@ private:
     std::vector<Seller*> clinics;  ///< Clinics associated with this hospital.
     Seller* insurance = nullptr;   ///< Linked insurance provider.
 
+    std::deque<RehabPatient> rehabPatients;
+    PcoMutex mutex;
     int maxBeds;                   ///< Maximum number of patients the hospital can accommodate.
     int nbNursingStaff;            ///< Number of nursing staff employed.
     int nbFreed = 0;               ///< Number of patients who have completed treatment and left the hospital.
