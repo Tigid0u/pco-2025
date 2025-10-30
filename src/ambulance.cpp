@@ -35,13 +35,27 @@ void Ambulance::sendPatients() {
     int nbPatientsToTransfer = 1 + rand() % 5;
 
     // TODO
+    mutex.lock();
+    int remainingFunds = this->getFund() - this->getAmountPaidToEmployees(EmployeeType::EmergencyStaff);
+    int employeeSalary = getEmployeeSalary(EmployeeType::EmergencyStaff);
+    bool canBePaid = remainingFunds - employeeSalary >= 0;
 
+    if(stocks[ItemType::SickPatient] >= nbPatientsToTransfer && canBePaid){
+        mutex.unlock(); //On ne doit pas déternir 2 mutex en même temps. A vérifier !
+        int actually_transferred = hospital->transfer(ItemType::SickPatient, nbPatientsToTransfer);
+        this->stocks[ItemType::SickPatient] -= actually_transferred;
+        nbEmployeesPaid++;
+        this->money -= employeeSalary;
+        this->insurance->invoice(getCostPerService(ServiceType::Transport)*actually_transferred, this);
+    }
 }
 
 void Ambulance::pay(int bill) {
 
     // TODO
-
+    mutex.lock();
+    this->money += bill;
+    mutex.unlock();
 }
 
 void Ambulance::setHospitals(std::vector<Seller*> h) {

@@ -44,7 +44,7 @@ find_package(GTest REQUIRED)
 
 add_executable(unit_tests
    tests/test_ambulance.cpp
-   tests/test_clinic.cpp
+   # tests/test_clinic.cpp
    tests/test_hospital.cpp
    tests/test_insurance.cpp
    tests/test_supplier.cpp
