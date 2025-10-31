@@ -34,24 +34,49 @@ void Ambulance::sendPatients() {
     // Déterminer le nombre de patients à envoyer
     int nbPatientsToTransfer = 1 + rand() % 5;
 
-    // TODO
     mutex.lock();
-    int remainingFunds = this->getFund() - this->getAmountPaidToEmployees(EmployeeType::EmergencyStaff);
+
+    int available = stocks[ItemType::SickPatient];
     int employeeSalary = getEmployeeSalary(EmployeeType::EmergencyStaff);
+    int remainingFunds = this->getFund() - this->getAmountPaidToEmployees(EmployeeType::EmergencyStaff);
     bool canBePaid = remainingFunds - employeeSalary >= 0;
 
-    if(stocks[ItemType::SickPatient] >= nbPatientsToTransfer && canBePaid){
-        mutex.unlock(); //On ne doit pas déternir 2 mutex en même temps. A vérifier !
-        int actually_transferred = hospital->transfer(ItemType::SickPatient, nbPatientsToTransfer);
-        this->stocks[ItemType::SickPatient] -= actually_transferred;
-        nbEmployeesPaid++;
-        this->money -= employeeSalary;
-        this->insurance->invoice(getCostPerService(ServiceType::Transport)*actually_transferred, this);
+    if (available <= 0 || !canBePaid) {
+        // nothing to do
+        mutex.unlock();
+        return;
+    }
+
+    int reserve = std::min(nbPatientsToTransfer, available);
+
+    // "Reserve" the patients and the salary (so other threads cannot use them)
+    stocks[ItemType::SickPatient] -= reserve;
+    this->money -= employeeSalary;
+    nbEmployeesPaid++;
+
+    //Release mutex before calling another actor (as we cannot detain more than one mutex at a time)
+    mutex.unlock();
+
+    int actually_transferred = hospital->transfer(ItemType::SickPatient, reserve);
+
+    // Invoice insurance for the actual number transported
+    insurance->invoice(getCostPerService(ServiceType::Transport) * actually_transferred, this);
+
+    // If fewer patients were actually transferred, return leftovers to the stock.
+    if (actually_transferred < reserve) {
+        int leftover = reserve - actually_transferred;
+        mutex.lock();
+        stocks[ItemType::SickPatient] += leftover;
+
+        //If no patient could be transfered (hospital is full) the employee doesn't get paid
+        if(actually_transferred == 0){
+            this->money += employeeSalary;
+        }
+        mutex.unlock();
     }
 }
 
 void Ambulance::pay(int bill) {
-
     // TODO
     mutex.lock();
     this->money += bill;
