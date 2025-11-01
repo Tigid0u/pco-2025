@@ -129,6 +129,12 @@ private:
     void processNextPatient();
 
     /**
+     * @brief Tells you if you have any unpaid bill
+     * @return true: if you have unpaidBills; false: if you don't
+     */
+    bool haveUnpaidBills() const;
+
+    /**
      * @brief Sends treated patients to rehabilitation facilities (hospitals).
      */
     void sendPatientsToRehab();
