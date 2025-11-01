@@ -34,45 +34,36 @@ void Ambulance::sendPatients() {
     // Déterminer le nombre de patients à envoyer
     int nbPatientsToTransfer = 1 + rand() % 5;
 
+    // TODO
+    int employeeSalary = getEmployeeSalary(EmployeeType::EmergencyStaff);
+
     mutex.lock();
 
-    int available = stocks[ItemType::SickPatient];
-    int employeeSalary = getEmployeeSalary(EmployeeType::EmergencyStaff);
-    int remainingFunds = this->getFund() - this->getAmountPaidToEmployees(EmployeeType::EmergencyStaff);
-    bool canBePaid = remainingFunds - employeeSalary >= 0;
-
-    if (available <= 0 || !canBePaid) {
+    if (stocks[ItemType::SickPatient] <= 0 || !(this->money - employeeSalary >= 0)) {
         // nothing to do
         mutex.unlock();
         return;
     }
-
-    int reserve = std::min(nbPatientsToTransfer, available);
-
-    // "Reserve" the patients and the salary (so other threads cannot use them)
-    stocks[ItemType::SickPatient] -= reserve;
-    this->money -= employeeSalary;
-    nbEmployeesPaid++;
-
-    //Release mutex before calling another actor (as we cannot detain more than one mutex at a time)
     mutex.unlock();
 
-    int actually_transferred = hospital->transfer(ItemType::SickPatient, reserve);
+    int nbCanBeTransfered = std::min(nbPatientsToTransfer, stocks[ItemType::SickPatient]);
 
-    // Invoice insurance for the actual number transported
-    insurance->invoice(getCostPerService(ServiceType::Transport) * actually_transferred, this);
-
-    // If fewer patients were actually transferred, return leftovers to the stock.
-    if (actually_transferred < reserve) {
-        int leftover = reserve - actually_transferred;
+    
+    int actually_transferred = hospital->transfer(ItemType::SickPatient, nbCanBeTransfered);
+    
+    
+    //If no patient could be transfered (hospital is full) the employee doesn't get paid
+    if(actually_transferred > 0){
+        //Pay employee and decrease SickPatients stock by the number of actually transfered patients
         mutex.lock();
-        stocks[ItemType::SickPatient] += leftover;
+        this->money -= employeeSalary;
+        stocks[ItemType::SickPatient] -= actually_transferred;
 
-        //If no patient could be transfered (hospital is full) the employee doesn't get paid
-        if(actually_transferred == 0){
-            this->money += employeeSalary;
-        }
+        //Release mutex before calling another actor (as we cannot detain more than one mutex at a time)
         mutex.unlock();
+
+        // Invoice insurance for the actual number transported
+        insurance->invoice(getCostPerService(ServiceType::Transport) * actually_transferred, this);
     }
 }
 
