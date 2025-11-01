@@ -38,13 +38,20 @@ void Hospital::transferSickPatientsToClinic() {
     }
 
     // Select random clinic to transfer all of the sick patients
-    chooseRandomSeller(this->clinics)->transfer(ItemType::SickPatient, stocks[ItemType::SickPatient]);
+    int nbPatientTaken = 0, triesToFindSeller = 0;
+    while(triesToFindSeller < this->clinics.size()) {
+        nbPatientTaken = chooseRandomSeller(this->clinics)->transfer(ItemType::SickPatient, stocks[ItemType::SickPatient]);
+        ++triesToFindSeller;
+    }
+    if (nbPatientTaken == 0) return;
+
+    // Update sick patient's stock
+    stocks[ItemType::SickPatient] -= nbPatientTaken;
+    mutex.unlock();
+
     // Send bill to insurance
     this->insurance->invoice(getCostPerService(ServiceType::PreTreatmentStay)
-                                 * stocks[ItemType::SickPatient], this);
-    // No more sick patients inside the hospital
-    stocks[ItemType::SickPatient] = 0;
-    mutex.unlock();
+                                 * nbPatientTaken, this);
 }
 
 void Hospital::updateRehab() {
@@ -53,7 +60,7 @@ void Hospital::updateRehab() {
     int nbPatientDoneRehab = 0;
 
     mutex.lock();
-    // Decrement le days the patient has to stay in the hospital and free the rehabilitated patients
+    // Decrement the days the patient has to stay in the hospital and free the rehabilitated patients
     for (auto it = this->rehabPatients.begin(); it != this->rehabPatients.end();) {
         if (it->daysRemaining > 0)
             (it->daysRemaining)--;
@@ -69,14 +76,13 @@ void Hospital::updateRehab() {
             std::next(it);
         }
     }
+    mutex.unlock();
 
     // Send bill to insurance
     if (nbPatientDoneRehab) {
         this->insurance->invoice(getCostPerService(ServiceType::Rehab)
                                  * nbPatientDoneRehab, this);
     }
-
-    mutex.unlock();
 }
 
 void Hospital::payNursingStaff() {
@@ -85,16 +91,20 @@ void Hospital::payNursingStaff() {
     mutex.lock();
     // Update the amount of money hold by the hospital and the number of employees paid.
     this->money -= (getEmployeeSalary(EmployeeType::NursingStaff) * this->nbNursingStaff);
-    this->nbEmployeesPaid += this->nbNursingStaff;
     mutex.unlock();
+
+    this->nbEmployeesPaid += this->nbNursingStaff;
 }
 
 void Hospital::pay(int bill) {
     // TODO
 
-    mutexPay.lock();
+    if (bill < 0)
+        throw std::invalid_argument("Error: cannot receive a negative bill\n");
+
+    mutex.lock();
     this->money += bill;
-    mutexPay.unlock();
+    mutex.unlock();
 }
 
 int Hospital::transfer(ItemType what, int qty) {
@@ -114,7 +124,6 @@ int Hospital::transfer(ItemType what, int qty) {
     while(nbPatientTaken < qty) {
         // Check if there is enough beds for new patients
         if ((this->getNumberPatients() - nbFreed) >= this->maxBeds) {
-            mutex.unlock();
             logger() << "Hospital [" << std::to_string(this->getUniqueId()) << "] does not have enough beds for any new patients." << std::endl;
             break;
         }
@@ -129,11 +138,11 @@ int Hospital::transfer(ItemType what, int qty) {
             stocks[ItemType::SickPatient]++;
             break;
         default:
+            mutex.unlock();
             throw  std::invalid_argument("Error: only rehab or sick patient can be transferred.\n");
         }
         ++nbPatientTaken;
     }
-    std::cout << nbPatientTaken << std::endl;
     mutex.unlock();
 
     return nbPatientTaken;
