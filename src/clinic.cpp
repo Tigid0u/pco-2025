@@ -40,8 +40,10 @@ void Clinic::run() {
 int Clinic::transfer(ItemType what, int qty) {
 
     // TODO
-    if (what != ItemType::SickPatient)
-        throw std::invalid_argument("Error: only sick patients can be transferred\n");
+    if (what != ItemType::SickPatient) {
+        logger() << "Only sick patients can be transferred\n" << std::endl;
+        return 0;
+    }
 
     if (qty < 1)
         throw std::invalid_argument("Error: cannot transfer less than 1 patient to a clinic\n");
@@ -79,22 +81,8 @@ bool Clinic::hasResourcesForTreatment() const {
 void Clinic::payBills() {
 
     // TODO
-    /*for (int i = this->unpaidBills.size() - 1; i >= 0; --i) {
-        while(1) {
-            // Removes the bill once it has been fully paid
-            if (this->unpaidBills[i].second == 0) {
-                this->unpaidBills.pop_back();
-                break;
-            }
-            // Can't pay the bills if not enough funds
-            if (this->getFund() < getCostPerUnit(it)) return;
+    if (!this->haveUnpaidBills()) return;
 
-            this->money -= getCostPerUnit(it);
-            this->unpaidBills[i].second--;
-        }
-    }*/
-
-    // Version 2 look in orderResources() for the Version 2 aswell
     mutex.lock();
     for (int i = this->unpaidBills.size() - 1; i >= 0; --i) {
         if (this->getFund() < this->unpaidBills[i].second) continue;
@@ -111,15 +99,7 @@ void Clinic::payBills() {
 
 void Clinic::processNextPatient() {
 
-    // TODO
-    mutex.lock();
-    if (this->getFund() < getEmployeeSalary(EmployeeType::TreatmentSpecialist)) {
-        mutex.unlock();
-        logger() << "Not enough funds to pay the doctor" << std::endl;
-        return;
-    }
-    mutex.unlock();
-
+    // TODO    
     // Checks if need resources for treatment
     if (!hasResourcesForTreatment()) {
         logger() << "Not enough resources for treatment. Trying to purchase some..." << std::endl;
@@ -163,24 +143,13 @@ void Clinic::sendPatientsToRehab() {
 void Clinic::orderResources() {
 
     // TODO
-    /*
-    for (auto it : this->resourcesNeeded) {
-        if (stocks[it] == 0) {
-            // Adds in "unpaidBills" vector the resources needed for every sick patients
-            this->chooseRandomSupplier(it)->buy(it, this->queueSick);
-            this->unpaidBills.emplace_back(it, this->queueSick);
-            stocks[it] += this->queueSick;
-        }
-    }*/
-
-    // Version 2 look in payBills() for the Version 2 aswell
     for (auto& it : this->resourcesNeeded) {
         if (stocks[it] == 0) {
             // Adds in "unpaidBills" vector the resources needed for every sick patients
-            auto supplier = this->chooseRandomSupplier(it);
-            int cost = supplier->buy(it, 1);
+            auto supp = this->chooseRandomSupplier(it);
+            int cost = supp->buy(it, 1);
             if (cost != 0) {
-                this->unpaidBills.emplace_back(supplier, cost);
+                this->unpaidBills.emplace_back(supp, cost);
                 stocks[it] += 1;
             }
         }
@@ -191,10 +160,23 @@ void Clinic::treatOne() {
 
     // TODO
     mutex.lock();
-    this->stocks[ItemType::SickPatient] = --(this->queueSick);
+    if (this->getFund() < getEmployeeSalary(EmployeeType::TreatmentSpecialist)) {
+        mutex.unlock();
+        logger() << "Not enough funds to pay the doctor" << std::endl;
+        return;
+    }
+
+    if (stocks[ItemType::SickPatient] == 0) {
+        mutex.unlock();
+        logger() << "No patients to treat." << std::endl;
+        return;
+    }
+
+    this->stocks[ItemType::SickPatient]--;
     this->money -= getEmployeeSalary(EmployeeType::TreatmentSpecialist);
     mutex.unlock();
 
+    this->queueSick--;
     this->stocks[ItemType::RehabPatient]++;
 
     // Updates stocks of resources like a Seringue for example
