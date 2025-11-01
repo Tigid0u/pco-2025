@@ -27,19 +27,40 @@ void Supplier::run() {
 }
 
 void Supplier::attemptToProduceResource() {
+    int employeeSalary = getEmployeeSalary(EmployeeType::Supplier);
 
     // TODO
+    mutex.lock();
+    if(this->money - employeeSalary >= 0){
+        ItemType itemToProduce = Supplier::chooseRandomItem(this->stocks);
+        this->money -= employeeSalary;
+        nbEmployeesPaid++;
 
+        //Produce item
+        this->stocks[itemToProduce]++;
+    }
+    mutex.unlock();
 }
 
 int Supplier::buy(ItemType it, int qty) {
+    int price = 0;
 
     // TODO
+    mutex.lock();
+    if(this->stocks[it] >= qty){
+        this->stocks[it] -= qty;
+        price = getCostPerUnit(it) * qty;
+    }
+    mutex.unlock();
+    return price;
 }
 
 void Supplier::pay(int bill) {
 
     // TODO
+    mutex.lock();
+    this->money += bill;
+    mutex.unlock();
 
 }
 
