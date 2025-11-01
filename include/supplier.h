@@ -101,6 +101,7 @@ private:
 
 private:
     std::vector<ItemType> resourcesSupplied; ///< List of resource types the supplier can produce.
+    PcoMutex mutex;
 };
 
 

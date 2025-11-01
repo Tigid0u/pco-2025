@@ -47,7 +47,7 @@ add_executable(unit_tests
    # tests/test_clinic.cpp
    tests/test_hospital.cpp
    tests/test_insurance.cpp
-   # tests/test_supplier.cpp
+   tests/test_supplier.cpp
 )
 
 target_include_directories(unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
