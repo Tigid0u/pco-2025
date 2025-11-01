@@ -58,6 +58,7 @@ void Ambulance::sendPatients() {
         mutex.lock();
         this->money -= employeeSalary;
         stocks[ItemType::SickPatient] -= actually_transferred;
+        nbEmployeesPaid++;
 
         //Release mutex before calling another actor (as we cannot detain more than one mutex at a time)
         mutex.unlock();
