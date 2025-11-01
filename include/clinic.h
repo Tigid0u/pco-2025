@@ -145,6 +145,7 @@ private:
     const std::vector<ItemType> resourcesNeeded; ///< Resources required for treatment
 
     int queueSick = 0;                            ///< Number of patients waiting for treatment
+    PcoMutex mutex;
 
 protected:
     /**

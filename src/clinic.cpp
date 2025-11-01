@@ -40,13 +40,17 @@ void Clinic::run() {
 int Clinic::transfer(ItemType what, int qty) {
 
     // TODO
-
+    mutex.lock();
+    stocks[what] += qty;
+    mutex.unlock();
 }
 
 bool Clinic::hasResourcesForTreatment() const {
 
     // TODO
-
+    for (auto it : this->resourcesNeeded) {
+        if (stocks[it] == 0) return false;
+    }
 }
 
 void Clinic::payBills() {
@@ -58,7 +62,12 @@ void Clinic::payBills() {
 void Clinic::processNextPatient() {
 
     // TODO
+    if (!hasResourcesForTreatment()) {
+        logger() << "Not enough resources  for Treatment" << std::endl;
+        this->orderResources();
+    } else if (fund) {
 
+    }
 }
 
 void Clinic::sendPatientsToRehab() {
@@ -70,7 +79,11 @@ void Clinic::sendPatientsToRehab() {
 void Clinic::orderResources() {
 
     // TODO
+    for (auto it : this->resourcesNeeded) {
+        if (stocks[it] == 0) {
 
+        }
+    }
 }
 
 void Clinic::treatOne() {
@@ -82,7 +95,9 @@ void Clinic::treatOne() {
 void Clinic::pay(int bill) {
 
     // TODO
-
+    mutex.lock();
+    this->money += bill;
+    mutex.unlock();
 }
 
 Supplier *Clinic::chooseRandomSupplier(ItemType item) {
