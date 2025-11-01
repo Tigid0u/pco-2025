@@ -37,14 +37,18 @@ void Hospital::transferSickPatientsToClinic() {
         return;
     }
 
+    int nbPatientToTransfer = stocks[ItemType::SickPatient];
+    mutex.unlock();
+
     // Select random clinic to transfer all of the sick patients
     int nbPatientTaken = 0, triesToFindSeller = 0;
     while(triesToFindSeller < this->clinics.size()) {
-        nbPatientTaken = chooseRandomSeller(this->clinics)->transfer(ItemType::SickPatient, stocks[ItemType::SickPatient]);
+        nbPatientTaken = chooseRandomSeller(this->clinics)->transfer(ItemType::SickPatient, nbPatientToTransfer);
         ++triesToFindSeller;
     }
     if (nbPatientTaken == 0) return;
 
+    mutex.lock();
     // Update sick patient's stock
     stocks[ItemType::SickPatient] -= nbPatientTaken;
     mutex.unlock();

@@ -83,18 +83,21 @@ void Clinic::payBills() {
     // TODO
     if (!this->haveUnpaidBills()) return;
 
-    mutex.lock();
     for (int i = this->unpaidBills.size() - 1; i >= 0; --i) {
-        if (this->getFund() < this->unpaidBills[i].second) continue;
-
+        mutex.lock();
+        if (this->getFund() < this->unpaidBills[i].second) {
+            mutex.unlock();
+            continue;
+        }
         this->money -= this->unpaidBills[i].second;
+        mutex.unlock();
+
         // Paying the supplier
         this->unpaidBills[i].first->pay(this->unpaidBills[i].second);
         // Removes the bill once it has been fully paid
         this->unpaidBills[i].swap(this->unpaidBills[unpaidBills.size() - 1]);
         this->unpaidBills.pop_back();
     }
-    mutex.unlock();
 }
 
 void Clinic::processNextPatient() {
