@@ -86,6 +86,7 @@ private:
 
 private:
     std::vector<std::pair<Seller*, int>> unpaidBills; ///< List of healthcare providers (Sellers) awaiting payment and their corresponding bill amounts.
+    PcoMutex mutex;
 };
 
 #endif // INSURANCE_H
