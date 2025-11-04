@@ -58,19 +58,18 @@ void Insurance::payBills() {
     // we must start paying the older bills (the ones at the beginning of the unpaidBills vector)
     auto it = unpaidBills.begin();
     while(it != unpaidBills.end()){
-        mutex.lock();
         //If not enough money, stop paying bills
         if(this->money < it->second){
-            mutex.unlock();
             break;
         }
         this->money -= it->second;
-        mutex.unlock();
 
         //Pay the seller
         it->first->pay(it->second);
 
         //Unefficient but forced to use the unpaidBills vector (a list would be more efficient)
+        mutex.lock();
         it = unpaidBills.erase(it);
+        mutex.unlock();
     }
 }
