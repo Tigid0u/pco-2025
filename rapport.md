@@ -56,6 +56,8 @@ Dans la méthode `invoice(...)`, il faut protéger l'accès à `unpaidBills` car
 
 La méthode `payBills(...)` doit protéger l'accès à `unpaidBills` également mais pas à `money` car les opérations concernant l'argent sont faites séquentiellement dans chaque instance. Il n'y jamais plusieurs threads qui modifient l'argent d'une même instance en même temps.
 
+Cependant, dans la méthode `payBills(...)`, il faut protéger toute la boucle qui parcourt les factures impayées car il est possible qu'un autre thread ajoute une facture et fait donc grandir le vector `unpaidBills` pendant l'itération. Hors quand un `std::vector` grandit, il peut réallouer son espace mémoire, rendant les itérateurs invalides et causant un `core dump` (expérience vécue).
+
 C'est pour cette même raison que nous n'avons pas besoin de protéger l'accès à `money` dans la méthode `receiveContributions(...)`.
 
 ### Classe Supplier

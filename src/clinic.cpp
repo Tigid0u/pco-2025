@@ -93,8 +93,8 @@ void Clinic::payBills() {
 
         // Paying the supplier
         this->unpaidBills[i].first->pay(this->unpaidBills[i].second);
-        // Removes the bill once it has been fully paid
-        this->unpaidBills[i].swap(this->unpaidBills[unpaidBills.size() - 1]);
+        // Removes the bill once it has been fully paid by swapping with the last element and popping
+        std::swap(this->unpaidBills[i], this->unpaidBills.back());
         this->unpaidBills.pop_back();
     }
     this->mutex.unlock();
