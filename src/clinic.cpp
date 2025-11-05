@@ -64,8 +64,6 @@ int Clinic::transfer(ItemType what, int qty) {
     stocks[what] += qty;
     mutex.unlock();
 
-    this->queueSick += qty;
-
     return qty;
 }
 
@@ -81,7 +79,12 @@ bool Clinic::hasResourcesForTreatment() const {
 void Clinic::payBills() {
 
     // TODO
-    if (!this->haveUnpaidBills()) return;
+    this->mutex.lock();
+    if (!this->haveUnpaidBills()) {
+        this->mutex.unlock();
+        return;
+    }
+    this->mutex.unlock();
 
     for (int i = this->unpaidBills.size() - 1; i >= 0; --i) {
         mutex.lock();
@@ -106,11 +109,14 @@ void Clinic::processNextPatient() {
     // Checks if need resources for treatment
     if (!hasResourcesForTreatment()) {
         logger() << "Not enough resources for treatment. Trying to purchase some..." << std::endl;
+        this->mutex.lock();
         if (this->haveUnpaidBills()) {
+            this->mutex.unlock();
             logger() << "The clinic has unpaid bills, so it cannot purchase resources for the treatment."
                     << " No patient can be treated." << std::endl;
             return;
         }
+        this->mutex.unlock();
         this->orderResources();
     }
 
@@ -179,7 +185,6 @@ void Clinic::treatOne() {
     this->money -= getEmployeeSalary(EmployeeType::TreatmentSpecialist);
     mutex.unlock();
 
-    this->queueSick--;
     this->stocks[ItemType::RehabPatient]++;
 
     // Updates stocks of resources like a Seringue for example
