@@ -40,12 +40,10 @@ void Hospital::transferSickPatientsToClinic() {
     int nbPatientToTransfer = stocks[ItemType::SickPatient];
     mutex.unlock();
 
-    // Select random clinic to transfer all of the sick patients
+    // Select random clinic to transfer some of the sick patients
     int nbPatientTaken = 0, triesToFindSeller = 0;
-    while(triesToFindSeller < this->clinics.size()) {
-        nbPatientTaken = chooseRandomSeller(this->clinics)->transfer(ItemType::SickPatient, nbPatientToTransfer);
-        ++triesToFindSeller;
-    }
+    nbPatientTaken = chooseRandomSeller(this->clinics)->transfer(ItemType::SickPatient, nbPatientToTransfer);
+    
     if (nbPatientTaken == 0) return;
 
     mutex.lock();
@@ -77,7 +75,7 @@ void Hospital::updateRehab() {
             nbPatientDoneRehab++;
             stocks[ItemType::RehabPatient]--;
         } else {
-            std::next(it);
+            it++;
         }
     }
     mutex.unlock();
