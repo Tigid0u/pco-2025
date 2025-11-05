@@ -84,16 +84,12 @@ void Clinic::payBills() {
         this->mutex.unlock();
         return;
     }
-    this->mutex.unlock();
 
     for (int i = this->unpaidBills.size() - 1; i >= 0; --i) {
-        mutex.lock();
         if (this->getFund() < this->unpaidBills[i].second) {
-            mutex.unlock();
             continue;
         }
         this->money -= this->unpaidBills[i].second;
-        mutex.unlock();
 
         // Paying the supplier
         this->unpaidBills[i].first->pay(this->unpaidBills[i].second);
@@ -101,6 +97,7 @@ void Clinic::payBills() {
         this->unpaidBills[i].swap(this->unpaidBills[unpaidBills.size() - 1]);
         this->unpaidBills.pop_back();
     }
+    this->mutex.unlock();
 }
 
 void Clinic::processNextPatient() {
@@ -158,7 +155,9 @@ void Clinic::orderResources() {
             auto supp = this->chooseRandomSupplier(it);
             int cost = supp->buy(it, 1);
             if (cost != 0) {
+                mutex.lock();
                 this->unpaidBills.emplace_back(supp, cost);
+                mutex.unlock();
                 stocks[it] += 1;
             }
         }
