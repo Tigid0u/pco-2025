@@ -41,6 +41,8 @@ public:
      */
     SharedSection() {
         // TODO
+        this->free = true;
+        this->isAlocoWaiting = false;
     }
 
     /**
@@ -50,6 +52,16 @@ public:
      */
     void access(Locomotive& loco, Direction d) override {
         // TODO
+        if(free){
+            this->free = false;
+            sync.acquire();
+        }else{
+            this->isAlocoWaiting = true;
+            loco.arreter();
+            this->waitingLoco = loco;
+            this->waitingLocoDir = d;
+            sync.acquire();
+        }
     }
 
     /**
@@ -59,6 +71,11 @@ public:
      */
     void leave(Locomotive& loco, Direction d) override {
         // TODO
+        if(this->isAlocoWaiting){
+            if(this->waitingLocoDir == d){
+                //TODO: finish this
+            }
+        }
     }
 
     /**
@@ -90,7 +107,11 @@ private:
      * Vous êtes libres d'ajouter des méthodes ou attributs
      * pour implémenter la section partagée.
      */
-
+    PcoSemaphore mutex{1};
+    PcoSemaphore sync{1};
+    bool free, isAlocoWaiting;
+    Locomotive waitingLoco;
+    Direction waitingLocoDir;
 };
 
 
