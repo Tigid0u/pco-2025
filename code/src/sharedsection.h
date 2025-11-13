@@ -57,6 +57,7 @@ public:
    */
   void access(Locomotive &loco, Direction d) override {
     // TODO
+    mutex.acquire();
     if (free) {
       this->free = false;
     } else {
