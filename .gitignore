@@ -20,3 +20,5 @@ install_manifest.txt
 
 # Archive
 *.tar.gz
+
+.cache/
