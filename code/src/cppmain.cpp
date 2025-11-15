@@ -104,6 +104,10 @@ int cmain() {
   // Exemple de position de départ
   locoB.fixerPosition(31, 1);
 
+  // Changer vitesse pour test
+  // locoA.fixerVitesse(25);
+  // locoB.fixerVitesse(20);
+
   /***********
    * Message *
    **********/
@@ -115,6 +119,14 @@ int cmain() {
    * Threads des locos *
    ********************/
 
+  /**
+   * IMPORTANT: La LocoA est liée au parcours A (parcours "interne" dans le cas
+   * de notre tracé) et la loco B au parcours B (parcous "externe" sur notre
+   * tracé). Ainsi si la loco donnée comme loco A est placée sur le parcours B
+   * ça ne fonctionnera pas et inversément.
+   **/
+
+  // Index 0 pour la loco A et index 1 pour la loco B.
   std::vector<int> locoIds = {locoA.numero(), locoB.numero()};
   std::vector<SharedSectionInterface::Direction> locoDirs = {dirLocoA,
                                                              dirLocoB};

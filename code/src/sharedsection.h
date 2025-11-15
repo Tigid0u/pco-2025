@@ -72,17 +72,7 @@ public:
   void leave(Locomotive &loco, Direction d) override {
     // TODO
     mutex.acquire();
-    if (this->isAlocoWaiting) {
-      if (this->waitingLocoDir == d) {
-
-      } else {
-        // Release the other locomotive immediatly as they go the opposite way
-        this->waitingLoco.demarrer();
-        this->release(loco);
-      }
-    } else {
-      this->free = true;
-    }
+    this->free = true;
     mutex.release();
   }
 
@@ -92,10 +82,16 @@ public:
    */
   void release(Locomotive &loco) override {
     // TODO
+    mutex.acquire();
     if (this->isAlocoWaiting) {
       this->isAlocoWaiting = false;
-      sync.release();
+      // Si un arrêt d'urgence se produit
+      if (!emergency_stop) {
+        this->waitingLoco.demarrer();
+        sync.release();
+      }
     }
+    mutex.release();
   }
 
   /**
@@ -103,6 +99,7 @@ public:
    */
   void stopAll() override {
     // TODO
+    emergency_stop = true;
   }
 
   /**
@@ -124,6 +121,7 @@ private:
   bool free, isAlocoWaiting;
   Locomotive waitingLoco;
   Direction waitingLocoDir;
+  bool emergency_stop = false;
 };
 
 #endif // SHAREDSECTION_H

@@ -53,6 +53,15 @@ protected:
   void printCompletionMessage() override;
 
   /**
+   * @brief Changer la direction d'une locomotive à un contact donné
+   *
+   * @param d référence sur la direction de la locomotive
+   * @param l référence sur la locomotive à changer de direction
+   * @param contact au niveau duquel la direction doit être modifiée
+   **/
+  void changerDirection(SharedSectionInterface::Direction &d, int contact);
+
+  /**
    * @brief loco La locomotive dont on représente le comportement
    */
   Locomotive &loco;

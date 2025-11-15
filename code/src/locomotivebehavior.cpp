@@ -14,19 +14,23 @@
 #define CLOCKWISE SharedSectionInterface::Direction::D1
 #define COUNTERCLOCKWISE SharedSectionInterface::Direction::D2
 
-// Contacts du tracé actuellement parcouru par la loco rouge.
+// Contacts en amont de la sections partagée pour le tracé de la locomotive A
 #define LOCO_A_CONTACT_A 7
-#define LOCO_A_CONTACT_B 16
+#define LOCO_A_CONTACT_B 23
 
-// Contacts du tracé actuellement parcouru par la loco bleue.
-#define LOCO_B_CONTACT_A 10
+// Contacts en amont de la sections partagée pour le tracé de la locomotive B
+#define LOCO_B_CONTACT_A 4
 #define LOCO_B_CONTACT_B 19
+
+#define CHANGE_DIRECTION_INTERVAL 3
 
 void LocomotiveBehavior::run() {
   // Initialisation de la locomotive
   loco.allumerPhares();
   loco.demarrer();
   loco.afficherMessage("Ready!");
+
+  int counter = 1;
 
   /* A vous de jouer ! */
 
@@ -45,18 +49,22 @@ void LocomotiveBehavior::run() {
         sharedSection->access(this->loco, this->locoDirs[1]);
         diriger_aiguillage(9, TOUT_DROIT, 0);
         diriger_aiguillage(8, TOUT_DROIT, 0);
+
         // Sortie de section partagée
         attendre_contact(LOCO_B_CONTACT_A);
         sharedSection->leave(this->loco, this->locoDirs[1]);
 
+        // Si les deux locomotives vont dans la même direction on attend avant
+        // de libérer la locomotive qui attend.
         if (locoDirs[0] == locoDirs[1]) {
           attendre_contact(3);
           sharedSection->release(this->loco);
         }
-
-        attendre_contact(1);
-        this->loco.inverserSens();
-        this->locoDirs[1] = COUNTERCLOCKWISE;
+        // Si les deux loco ne vont pas dans le même sens on libère l'autre
+        // locomotive directement.
+        else {
+          sharedSection->release(this->loco);
+        }
 
       } else {
         // Entrée en section partagée
@@ -68,9 +76,22 @@ void LocomotiveBehavior::run() {
         // Sortie de section partagée
         attendre_contact(LOCO_B_CONTACT_B);
         sharedSection->leave(this->loco, this->locoDirs[0]);
-        attendre_contact(1);
-        this->loco.inverserSens();
-        this->locoDirs[0] = CLOCKWISE;
+
+        // Si les deux locomotives vont dans la même direction on attend avant
+        // de libérer la locomotive qui attend.
+        if (locoDirs[0] == locoDirs[1]) {
+          attendre_contact(21);
+          sharedSection->release(this->loco);
+        }
+        // Si les deux loco ne vont pas dans le même sens on libère l'autre
+        // locomotive directement.
+        else {
+          sharedSection->release(this->loco);
+        }
+      }
+      // On change de temps en temps au niveau du contact numéro 1.
+      if (counter % CHANGE_DIRECTION_INTERVAL == 0) {
+        changerDirection(locoDirs[1], 1);
       }
     } else {
       if (this->locoDirs[0] == CLOCKWISE) {
@@ -82,6 +103,19 @@ void LocomotiveBehavior::run() {
         // Sortie de section partagée
         attendre_contact(LOCO_A_CONTACT_A);
         sharedSection->leave(this->loco, this->locoDirs[0]);
+
+        // Si les deux locomotives vont dans la même direction on attend avant
+        // de libérer la locomotive qui attend.
+        if (locoDirs[0] == locoDirs[1]) {
+          attendre_contact(6);
+          sharedSection->release(this->loco);
+        }
+        // Si les deux loco ne vont pas dans le même sens on libère l'autre
+        // locomotive directement.
+        else {
+          sharedSection->release(this->loco);
+        }
+
       } else {
         // Entrée dans en section partagée
         attendre_contact(LOCO_A_CONTACT_A);
@@ -91,8 +125,25 @@ void LocomotiveBehavior::run() {
         // Sortie de section partagée
         attendre_contact(LOCO_A_CONTACT_B);
         sharedSection->leave(this->loco, this->locoDirs[0]);
+
+        // Si les deux locomotives vont dans la même direction on attend avant
+        // de libérer la locomotive qui attend.
+        if (locoDirs[0] == locoDirs[1]) {
+          attendre_contact(24);
+          sharedSection->release(this->loco);
+        }
+        // Si les deux loco ne vont pas dans le même sens on libère l'autre
+        // locomotive directement.
+        else {
+          sharedSection->release(this->loco);
+        }
+      }
+      // On change de temps en temps au niveau du contact numéro 1.
+      if (counter % CHANGE_DIRECTION_INTERVAL == 0) {
+        changerDirection(locoDirs[0], 25);
       }
     }
+    ++counter;
   }
 }
 
@@ -105,4 +156,12 @@ void LocomotiveBehavior::printCompletionMessage() {
   qDebug() << "[STOP] Thread de la loco" << loco.numero()
            << "a terminé correctement";
   loco.afficherMessage("J'ai terminé");
+}
+
+void LocomotiveBehavior::changerDirection(SharedSectionInterface::Direction &d,
+                                          int contact) {
+  attendre_contact(contact);
+  this->loco.inverserSens();
+
+  d = (d == CLOCKWISE) ? COUNTERCLOCKWISE : CLOCKWISE;
 }
