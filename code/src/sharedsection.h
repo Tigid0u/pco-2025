@@ -24,14 +24,6 @@
 #include "ctrain_handler.h"
 #endif
 
-// Contacts du tracé actuellement parcouru par la loco rouge.
-#define TRACE_A_CONTACT_A 8
-#define TRACE_A_CONTACT_B 5
-
-// Contacts du tracé actuellement parcouru par la loco bleue.
-#define TRACE_B_CONTACT_A 7
-#define TRACE_B_CONTACT_B 1
-
 #include "sharedsectioninterface.h"
 
 /**
@@ -60,11 +52,13 @@ public:
     mutex.acquire();
     if (free) {
       this->free = false;
+      mutex.release();
     } else {
       this->isAlocoWaiting = true;
       loco.arreter();
       this->waitingLoco = loco;
       this->waitingLocoDir = d;
+      mutex.release();
       sync.acquire();
     }
   }
@@ -77,15 +71,19 @@ public:
    */
   void leave(Locomotive &loco, Direction d) override {
     // TODO
+    mutex.acquire();
     if (this->isAlocoWaiting) {
       if (this->waitingLocoDir == d) {
 
       } else {
+        // Release the other locomotive immediatly as they go the opposite way
         this->waitingLoco.demarrer();
+        this->release(loco);
       }
     } else {
       this->free = true;
     }
+    mutex.release();
   }
 
   /**
@@ -94,6 +92,10 @@ public:
    */
   void release(Locomotive &loco) override {
     // TODO
+    if (this->isAlocoWaiting) {
+      this->isAlocoWaiting = false;
+      sync.release();
+    }
   }
 
   /**

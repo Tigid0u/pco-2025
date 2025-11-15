@@ -1,68 +1,78 @@
-//  /$$$$$$$   /$$$$$$   /$$$$$$         /$$$$$$   /$$$$$$   /$$$$$$  /$$$$$$$ 
-// | $$__  $$ /$$__  $$ /$$__  $$       /$$__  $$ /$$$_  $$ /$$__  $$| $$____/ 
-// | $$  \ $$| $$  \__/| $$  \ $$      |__/  \ $$| $$$$\ $$|__/  \ $$| $$      
-// | $$$$$$$/| $$      | $$  | $$        /$$$$$$/| $$ $$ $$  /$$$$$$/| $$$$$$$ 
+//  /$$$$$$$   /$$$$$$   /$$$$$$         /$$$$$$   /$$$$$$   /$$$$$$  /$$$$$$$
+// | $$__  $$ /$$__  $$ /$$__  $$       /$$__  $$ /$$$_  $$ /$$__  $$| $$____/
+// | $$  \ $$| $$  \__/| $$  \ $$      |__/  \ $$| $$$$\ $$|__/  \ $$| $$
+// | $$$$$$$/| $$      | $$  | $$        /$$$$$$/| $$ $$ $$  /$$$$$$/| $$$$$$$
 // | $$____/ | $$      | $$  | $$       /$$____/ | $$\ $$$$ /$$____/ |_____  $$
 // | $$      | $$    $$| $$  | $$      | $$      | $$ \ $$$| $$       /$$  \ $$
 // | $$      |  $$$$$$/|  $$$$$$/      | $$$$$$$$|  $$$$$$/| $$$$$$$$|  $$$$$$/
-// |__/       \______/  \______/       |________/ \______/ |________/ \______/ 
+// |__/       \______/  \______/       |________/ \______/ |________/ \______/
 
 #ifndef LOCOMOTIVEBEHAVIOR_H
 #define LOCOMOTIVEBEHAVIOR_H
 
-#include "locomotive.h"
 #include "launchable.h"
+#include "locomotive.h"
 #include "sharedsectioninterface.h"
 
-/**
- * @brief La classe LocomotiveBehavior représente le comportement d'une locomotive
- */
-class LocomotiveBehavior : public Launchable
-{
-public:
-    /*!
-     * \brief locomotiveBehavior Constructeur de la classe
-     * \param loco la locomotive dont on représente le comportement
-     */
-    LocomotiveBehavior(Locomotive& loco, std::shared_ptr<SharedSectionInterface> sharedSection):
-        loco(loco),
-        sharedSection(sharedSection)
-    {
-        // Eventuel code supplémentaire du constructeur
-    }
+#include <vector>
 
+/**
+ * @brief La classe LocomotiveBehavior représente le comportement d'une
+ * locomotive
+ */
+class LocomotiveBehavior : public Launchable {
+public:
+  /*!
+   * \brief locomotiveBehavior Constructeur de la classe
+   * \param loco la locomotive dont on représente le comportement
+   */
+  LocomotiveBehavior(
+      Locomotive &loco, std::shared_ptr<SharedSectionInterface> sharedSection,
+      const std::vector<int> &locoIds,
+      const std::vector<SharedSectionInterface::Direction> &locoDirs)
+      : loco(loco), sharedSection(sharedSection), locoIds(locoIds),
+        locoDirs(locoDirs) {
+    // Eventuel code supplémentaire du constructeur
+  }
 
 protected:
-    /*!
-     * \brief run Fonction lancée par le thread, représente le comportement de la locomotive
-     */
-    void run() override;
+  /*!
+   * \brief run Fonction lancée par le thread, représente le comportement de la
+   * locomotive
+   */
+  void run() override;
 
-    /*!
-     * \brief printStartMessage Message affiché lors du démarrage du thread
-     */
-    void printStartMessage() override;
+  /*!
+   * \brief printStartMessage Message affiché lors du démarrage du thread
+   */
+  void printStartMessage() override;
 
-    /*!
-     * \brief printCompletionMessage Message affiché lorsque le thread a terminé
-     */
-    void printCompletionMessage() override;
+  /*!
+   * \brief printCompletionMessage Message affiché lorsque le thread a terminé
+   */
+  void printCompletionMessage() override;
 
-    /**
-     * @brief loco La locomotive dont on représente le comportement
-     */
-    Locomotive& loco;
+  /**
+   * @brief loco La locomotive dont on représente le comportement
+   */
+  Locomotive &loco;
 
-    /**
-     * @brief sharedSection Pointeur sur la section partagée
-     */
-    std::shared_ptr<SharedSectionInterface> sharedSection;
+  /**
+   * @brief sharedSection Pointeur sur la section partagée
+   */
+  std::shared_ptr<SharedSectionInterface> sharedSection;
 
-    /*
-     * Vous êtes libres d'ajouter des méthodes ou attributs
-     *
-     * Par exemple la priorité ou le parcours
-     */
+  /*
+   * Vous êtes libres d'ajouter des méthodes ou attributs
+   *
+   * Par exemple la priorité ou le parcours
+   */
+
+  // Direction des locomotives
+  std::vector<SharedSectionInterface::Direction> locoDirs;
+
+  // Identifiants des locomotive
+  std::vector<int> locoIds;
 };
 
 #endif // LOCOMOTIVEBEHAVIOR_H
