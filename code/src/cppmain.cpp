@@ -27,7 +27,8 @@ static Locomotive locoB(42 /* Numéro (pour commande trains sur maquette réelle
 void emergency_stop()
 {
     /* TODO */
-
+    locoA.arreter();
+    locoB.arreter();
     afficher_message("\nSTOP!");
 }
 
@@ -51,22 +52,22 @@ int cmain()
     // Vous devrez utiliser cette fonction pour la section partagée pour aiguiller les locos
     // sur le bon parcours (par exemple à la sortie de la section partagée) vous pouvez l'
     // appeler depuis vos thread des locos par ex.
-    diriger_aiguillage(1,  TOUT_DROIT, 0);
+    diriger_aiguillage(1,  DEVIE, 0);
     diriger_aiguillage(2,  DEVIE     , 0);
     diriger_aiguillage(3,  DEVIE     , 0);
-    diriger_aiguillage(4,  TOUT_DROIT, 0);
-    diriger_aiguillage(5,  TOUT_DROIT, 0);
+    diriger_aiguillage(4,  DEVIE, 0);
+    diriger_aiguillage(5,  DEVIE, 0);
     diriger_aiguillage(6,  TOUT_DROIT, 0);
-    diriger_aiguillage(7,  TOUT_DROIT, 0);
-    diriger_aiguillage(8,  DEVIE     , 0);
-    diriger_aiguillage(9,  TOUT_DROIT, 0);
+    diriger_aiguillage(7,  DEVIE, 0);
+    diriger_aiguillage(8,  TOUT_DROIT     , 0);
+    diriger_aiguillage(9,  DEVIE, 0);
     diriger_aiguillage(10, DEVIE     , 0);
     diriger_aiguillage(11, TOUT_DROIT, 0);
     diriger_aiguillage(12, TOUT_DROIT, 0);
     diriger_aiguillage(13, TOUT_DROIT, 0);
     diriger_aiguillage(14, DEVIE     , 0);
-    diriger_aiguillage(15, DEVIE     , 0);
-    diriger_aiguillage(16, TOUT_DROIT, 0);
+    diriger_aiguillage(15, TOUT_DROIT     , 0);
+    diriger_aiguillage(16, DEVIE, 0);
     diriger_aiguillage(17, TOUT_DROIT, 0);
     diriger_aiguillage(18, TOUT_DROIT, 0);
     diriger_aiguillage(19, TOUT_DROIT, 0);
@@ -74,7 +75,7 @@ int cmain()
     diriger_aiguillage(21, DEVIE     , 0);
     diriger_aiguillage(22, TOUT_DROIT, 0);
     diriger_aiguillage(23, DEVIE     , 0);
-    diriger_aiguillage(24, DEVIE     , 0);
+    diriger_aiguillage(24, TOUT_DROIT     , 0);
 
     // diriger_aiguillage(/*NUMERO*/, /*TOUT_DROIT | DEVIE*/, /*0*/);
 

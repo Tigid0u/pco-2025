@@ -25,10 +25,21 @@ void LocomotiveBehavior::run()
     //sharedSection->leave(loco);
     //sharedSection->stopAtStation(loco);
 
+    // Which train are we ?
+
+
     while(true) {
         // On attend qu'une locomotive arrive sur le contact 1.
         // Pertinent de faire ça dans les deux threads? Pas sûr...
-        attendre_contact(1);
+        switch (loco.numero()) {
+            case
+        }
+        attendre_contact(22);
+        loco.inverserSens();
+
+        attendre_contact(4);
+            diriger_aiguillage(2,  TOUT_DROIT     , 0);
+
         loco.afficherMessage("J'ai atteint le contact 1");
     }
 }
