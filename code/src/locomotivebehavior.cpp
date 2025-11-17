@@ -45,10 +45,16 @@ void LocomotiveBehavior::run() {
     }
 
     // Attendre la sortie physique de la SC
-    attendre_contact(sp.pointEntrees[indexSortieSC].contactExterne);
+    attendre_contact(sp.pointEntrees[indexSortieSC].contactInterne);
 
     // Annoncer le départ de la SC
     sharedSection->leave(this->loco, this->directionLoco);
+
+    // Attendre d'être assez éloigné de la SC pour release la SC. Note: si les
+    // locos vont dans des sens opposé ceci a aucun effet car la loco en attente
+    // est relâchée lors de l'appel à leave.
+    attendre_contact(sp.pointEntrees[indexSortieSC].contactExterne);
+    sharedSection->release(this->loco);
 
     // Vérifier le changement de sens
     ++compteurSens;

@@ -72,10 +72,10 @@ int cmain() {
   diriger_aiguillage(16, TOUT_DROIT, 0);
   diriger_aiguillage(17, TOUT_DROIT, 0);
   diriger_aiguillage(18, TOUT_DROIT, 0);
-  diriger_aiguillage(19, DEVIE, 0);
+  diriger_aiguillage(19, TOUT_DROIT, 0);
   diriger_aiguillage(20, DEVIE, 0);
   diriger_aiguillage(21, DEVIE, 0);
-  diriger_aiguillage(22, DEVIE, 0);
+  diriger_aiguillage(22, TOUT_DROIT, 0);
   diriger_aiguillage(23, TOUT_DROIT, 0);
   diriger_aiguillage(24, TOUT_DROIT, 0);
 
@@ -118,12 +118,12 @@ int cmain() {
    ****************************************************/
 
   // Loco A - points d'entrées dans la section critique:
-  PointEntreeSC ap1 = {23, 16};
-  PointEntreeSC ap2 = {6, 14};
+  PointEntreeSC ap1 = {24, 23};
+  PointEntreeSC ap2 = {6, 7};
 
   // Loco B - points d'entrées dans la section critique:
-  PointEntreeSC bp1 = {20, 13};
-  PointEntreeSC bp2 = {3, 10};
+  PointEntreeSC bp1 = {20, 19};
+  PointEntreeSC bp2 = {3, 4};
 
   // Loco A - modifications aiguillages
   std::vector<ModifAiguillage> modifsLocoA = {{9, DEVIE}, {8, DEVIE}};
@@ -138,10 +138,10 @@ int cmain() {
   SectionPartagee sectionB = {{bp1, bp2}, {modifsLocoB}};
 
   // Loco A - Tracé A
-  Trace traceA = {{sectionA}, 32, 3};
+  Trace traceA = {{sectionA}, 32, 2};
 
   // Loco B - Tracé B
-  Trace traceB = {{sectionB}, 1, 3};
+  Trace traceB = {{sectionB}, 1, 2};
 
   // Création du thread pour la loco 0
   std::unique_ptr<Launchable> locoBehaveA =
