@@ -81,7 +81,6 @@ public:
       sync.acquire();
       // Attente pour ne pas que les passagers aient des hauts le coeur
       PcoThread::usleep(1000000);
-      loco.demarrer();
     }
   }
 
@@ -143,8 +142,11 @@ public:
     this->locoOrderALR[loco.numero()] = EXP_ACCESS;
 
     if (isAlocoWaiting) {
-      // free = true;
-      isAlocoWaiting = false;
+      // If an emergency_stop has been trigerred, the loco must not restart
+      if (!emergency_stop) {
+        isAlocoWaiting = false;
+        this->waitingLoco->demarrer();
+      }
       sync.release();
     }
     mutex.release();
@@ -179,6 +181,7 @@ private:
   PcoSemaphore sync{0};
   bool free, isAlocoWaiting;
   Direction waitingLocoDir;
+  Locomotive *waitingLoco;
   bool emergency_stop = false;
 
   /* Conteneur permettant de savoir si l'ordre des appels aux fonctions access(),
