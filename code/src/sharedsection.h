@@ -56,11 +56,14 @@ public:
   void access(Locomotive &loco, Direction d) override {
     // TODO
 
+    mutex.acquire();
+
     // La structure map initialise à "0" les nouvelles entrées
     if (this->locoErrors[loco.numero()] != EXP_ACCESS) this->orderLocoALR++;
     this->locoErrors[loco.numero()]++;
 
-    mutex.acquire();
+    this->accessingLocoDir = d;
+    this->accessingLocoID = loco.numero();
     if (free) {
       this->free = false;
       mutex.release();
@@ -81,13 +84,25 @@ public:
    * @param Direction of the locomotive
    */
   void leave(Locomotive &loco, Direction d) override {
-    // TODO
+    // TODO    
+
+    mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
     if (this->locoErrors[loco.numero()] != EXP_LEAVE) this->orderLocoALR++;
     this->locoErrors[loco.numero()]++;
 
-    mutex.acquire();
+    if (loco.numero() == this->accessingLocoID){
+        // Check si la loco qui leave() va dans la même direction que lorsqu'elle est
+        // rentrée dans le trançon partagé
+        if (this->accessingLocoDir != d) {
+            this->orderLocoALR++;
+        }
+    } else {
+        // leave() peut pas se faire appeler par une locomotive qui n'a pas appeler access()
+        this->orderLocoALR++;
+    }
+
     if (isAlocoWaiting) {
       if (waitingLocoDir != d) {
         // Locos are going the opposite direction ==> free the waiting loco
@@ -111,11 +126,12 @@ public:
   void release(Locomotive &loco) override {
     // TODO
 
+    mutex.acquire();
+
     // La structure map initialise à "0" les nouvelles entrées
     if (this->locoErrors[loco.numero()] != EXP_RELEASE) this->orderLocoALR++;
     this->locoErrors[loco.numero()] = EXP_RELEASE;
 
-    mutex.acquire();
     if (isAlocoWaiting) {
       free = true;
       isAlocoWaiting = false;
@@ -158,6 +174,11 @@ private:
    *    0    ->   1   ->   2
    */
   int orderLocoALR;
+  /* Va être utilisé pour vérifier si la locomotive qui leave() va dans la même direction
+   * que lorsqu'elle est rentré
+   */
+  Direction accessingLocoDir;
+  int accessingLocoID;
 };
 
 #endif // SHAREDSECTION_H
