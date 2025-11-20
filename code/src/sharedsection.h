@@ -60,6 +60,9 @@ public:
       this->waitingLocoDir = d;
       mutex.release();
       sync.acquire();
+      // TODO refactor pour éviter de conserver un copie de la loco (utiliser un
+      // pointeur si besoin pour éviter les bugs) et redémarrer la loco ici
+      // plutot que dans release
     }
   }
 
@@ -96,9 +99,12 @@ public:
     // TODO
     mutex.acquire();
     if (isAlocoWaiting) {
-      free = true;
       isAlocoWaiting = false;
-      this->waitingLoco.demarrer();
+      // If an emergency_stop has been trigerred, the loco must not restart
+      if (!emergency_stop) {
+        this->waitingLoco.demarrer();
+        free = true;
+      }
       sync.release();
     }
     mutex.release();

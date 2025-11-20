@@ -28,9 +28,21 @@ static Locomotive
     locoB(42 /* Numéro (pour commande trains sur maquette réelle) */,
           12 /* Vitesse */);
 
+// Création de la section partagée
+std::shared_ptr<SharedSectionInterface> sharedSection =
+    std::make_shared<SharedSection>();
+
 // Arret d'urgence
 void emergency_stop() {
   /* TODO */
+
+  // Stoppe toutes les locomotives qui attendent d’accéder à la section partagée
+  sharedSection->stopAll();
+
+  locoA.arreter();
+  locoB.arreter();
+  locoA.fixerVitesse(0);
+  locoB.fixerVitesse(0);
 
   afficher_message("\nSTOP!");
 }
@@ -108,10 +120,6 @@ int cmain() {
   /*********************
    * Threads des locos *
    ********************/
-
-  // Création de la section partagée
-  std::shared_ptr<SharedSectionInterface> sharedSection =
-      std::make_shared<SharedSection>();
 
   /****************************************************
    * Définition des tracés et section(s) criritque(s) *
