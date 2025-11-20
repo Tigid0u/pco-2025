@@ -13,7 +13,7 @@
 void LocomotiveBehavior::run() {
   int indexEntreeSC, indexSortieSC, indexSC = 0;
   unsigned int compteurSens = 0;
-  SectionPartagee sp = trace.sectionPartagees.front();
+  SectionPartagee sp = trace.sectionPartagee;
 
   // Initialisation de la locomotive
   loco.allumerPhares();
@@ -21,8 +21,6 @@ void LocomotiveBehavior::run() {
   loco.afficherMessage("Ready!");
 
   while (true) {
-    // Mise à jour de la section partagée.
-    sp = trace.sectionPartagees.at(indexSC);
     // Dans SectionPartagee on a deux point d'entrée, il faut donc adapter le
     // point d'entrée et de sortie en fonction de la direction de la loco
     if (directionLoco == CLOCKWISE) {
@@ -63,17 +61,6 @@ void LocomotiveBehavior::run() {
       this->directionLoco =
           (this->directionLoco == CLOCKWISE) ? COUNTERCLOCKWISE : CLOCKWISE;
       this->loco.inverserSens();
-    }
-
-    // Recherche de l'index de la prochaine section critique
-    // Source: ChatGPT pour le calcul des index
-    if (this->directionLoco == CLOCKWISE) {
-      // On veut la prochaine SC
-      indexSC = (indexSC + 1) % trace.sectionPartagees.size();
-    } else {
-      // On veut la SC précédente
-      indexSC = (indexSC - 1 + trace.sectionPartagees.size()) %
-                trace.sectionPartagees.size();
     }
   }
 }

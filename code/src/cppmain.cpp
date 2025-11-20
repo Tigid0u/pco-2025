@@ -138,10 +138,10 @@ int cmain() {
   SectionPartagee sectionB = {{bp1, bp2}, {modifsLocoB}};
 
   // Loco A - Tracé A
-  Trace traceA = {{sectionA}, 32, 2};
+  Trace traceA = {sectionA, 32, 2};
 
   // Loco B - Tracé B
-  Trace traceB = {{sectionB}, 1, 2};
+  Trace traceB = {sectionB, 1, 2};
 
   // Création du thread pour la loco 0
   std::unique_ptr<Launchable> locoBehaveA =

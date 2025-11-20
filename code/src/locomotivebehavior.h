@@ -46,8 +46,8 @@ struct SectionPartagee {
 
 // Représente un tracé == le chemin suivit par une locomotive
 struct Trace {
-  // Un tracé peut avoir un certain nombre de sections partagées => vector
-  std::vector<SectionPartagee> sectionPartagees;
+  // Un tracé peut avoir une seule section critique
+  SectionPartagee sectionPartagee;
   // Contact sur lequel la locomotive suivant le tracé change de sens de temps
   // en temps.
   int changementSens;
