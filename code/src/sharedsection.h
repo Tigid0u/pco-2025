@@ -26,6 +26,11 @@
 
 #include "sharedsectioninterface.h"
 
+// Les valeurs espérée lorsqu'une des locomotives rentre dans access(), leave() ou release()
+#define EXP_ACCESS 0
+#define EXP_LEAVE 1
+#define EXP_RELEASE 2
+
 /**
  * @brief La classe SharedSection implémente l'interface SharedSectionInterface
  * qui propose les méthodes liées à la section partagée.
@@ -40,6 +45,7 @@ public:
     // TODO
     this->free = true;
     this->isAlocoWaiting = false;
+    this->orderLocoALR = 0;
   }
 
   /**
@@ -49,17 +55,22 @@ public:
    */
   void access(Locomotive &loco, Direction d) override {
     // TODO
+
+    // La structure map initialise à "0" les nouvelles entrées
+    if (this->locoErrors[loco.numero()] != EXP_ACCESS) this->orderLocoALR++;
+    this->locoErrors[loco.numero()]++;
+
     mutex.acquire();
     if (free) {
       this->free = false;
       mutex.release();
     } else {
       this->isAlocoWaiting = true;
-      loco.arreter();
-      this->waitingLoco = loco;
       this->waitingLocoDir = d;
+      loco.arreter();
       mutex.release();
       sync.acquire();
+      loco.demarrer();
     }
   }
 
@@ -71,6 +82,11 @@ public:
    */
   void leave(Locomotive &loco, Direction d) override {
     // TODO
+
+    // La structure map initialise à "0" les nouvelles entrées
+    if (this->locoErrors[loco.numero()] != EXP_LEAVE) this->orderLocoALR++;
+    this->locoErrors[loco.numero()]++;
+
     mutex.acquire();
     if (isAlocoWaiting) {
       if (waitingLocoDir != d) {
@@ -94,11 +110,15 @@ public:
    */
   void release(Locomotive &loco) override {
     // TODO
+
+    // La structure map initialise à "0" les nouvelles entrées
+    if (this->locoErrors[loco.numero()] != EXP_RELEASE) this->orderLocoALR++;
+    this->locoErrors[loco.numero()] = EXP_RELEASE;
+
     mutex.acquire();
     if (isAlocoWaiting) {
       free = true;
       isAlocoWaiting = false;
-      this->waitingLoco.demarrer();
       sync.release();
     }
     mutex.release();
@@ -118,7 +138,7 @@ public:
    */
   int nbErrors() override {
     // TODO
-    return 0;
+    return this->orderLocoALR;
   }
 
 private:
@@ -129,9 +149,15 @@ private:
   PcoSemaphore mutex{1};
   PcoSemaphore sync{0};
   bool free, isAlocoWaiting;
-  Locomotive waitingLoco;
   Direction waitingLocoDir;
   bool emergency_stop = false;
+  std::map<int, int> locoErrors;
+
+  /* L'ordre dont doit se faire les appels aux fonctions :
+   * Access()->Leave()->Release()
+   *    0    ->   1   ->   2
+   */
+  int orderLocoALR;
 };
 
 #endif // SHAREDSECTION_H
