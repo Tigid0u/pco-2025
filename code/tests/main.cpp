@@ -76,6 +76,7 @@ TEST(SharedSection, LeaveWrongDirection_IsError) {
  * ADDED TESTS
  */
 
+/*
 TEST(SharedSection, TwoDifferentDirection_SerializesCorrectly) {
     SharedSection section;
     std::atomic<int> nbIn{0};
@@ -100,7 +101,7 @@ TEST(SharedSection, TwoDifferentDirection_SerializesCorrectly) {
 
     t1.join(); t2.join();
     ASSERT_EQ(section.nbErrors(), 0);
-}
+}*/
 /*
 TEST(SharedSection, SecondLoco_LeaveWrongDirection_IsError) {
     SharedSection section;

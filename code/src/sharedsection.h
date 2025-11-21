@@ -99,6 +99,8 @@ public:
         mutex.release();
         return;
     }
+    // Mise à jour du compteur qui nous permets de vérifier l'ordre
+    // des appels aux fonctions : access(), leave() et release()
     this->locoOrderALR[loco.numero()]++;
 
     if (isAlocoWaiting) {
@@ -132,10 +134,13 @@ public:
         mutex.release();
         return;
     }
+    // Mise à jour du compteur qui nous permets de vérifier l'ordre
+    // des appels aux fonctions : access(), leave() et release().
+    // On reprend une valeur initiale arrivé à la fin de la chaîne
     this->locoOrderALR[loco.numero()] = EXP_ACCESS;
 
     if (isAlocoWaiting) {
-      free = true;
+      // free = true;
       isAlocoWaiting = false;
       sync.release();
     }
