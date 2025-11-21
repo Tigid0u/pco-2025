@@ -59,11 +59,15 @@ public:
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
-    if (this->locoErrors[loco.numero()] != EXP_ACCESS) this->orderLocoALR++;
+    if (this->locoErrors[loco.numero()] != EXP_ACCESS) {
+        this->orderLocoALR++;
+        mutex.release();
+        return;
+    }
     this->locoErrors[loco.numero()]++;
 
-    this->accessingLocoDir = d;
-    this->accessingLocoID = loco.numero();
+    this->accessingLocoDir[loco.numero()] = d;
+
     if (free) {
       this->free = false;
       mutex.release();
@@ -89,19 +93,12 @@ public:
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
-    if (this->locoErrors[loco.numero()] != EXP_LEAVE) this->orderLocoALR++;
-    this->locoErrors[loco.numero()]++;
-
-    if (loco.numero() == this->accessingLocoID){
-        // Check si la loco qui leave() va dans la même direction que lorsqu'elle est
-        // rentrée dans le trançon partagé
-        if (this->accessingLocoDir != d) {
-            this->orderLocoALR++;
-        }
-    } else {
-        // leave() peut pas se faire appeler par une locomotive qui n'a pas appeler access()
+    if (this->locoErrors[loco.numero()] != EXP_LEAVE || this->accessingLocoDir[loco.numero()] != d) {
         this->orderLocoALR++;
+        mutex.release();
+        return;
     }
+    this->locoErrors[loco.numero()]++;
 
     if (isAlocoWaiting) {
       if (waitingLocoDir != d) {
@@ -129,8 +126,12 @@ public:
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
-    if (this->locoErrors[loco.numero()] != EXP_RELEASE) this->orderLocoALR++;
-    this->locoErrors[loco.numero()] = EXP_RELEASE;
+    if (this->locoErrors[loco.numero()] != EXP_RELEASE) {
+        this->orderLocoALR++;
+        mutex.release();
+        return;
+    }
+    this->locoErrors[loco.numero()] = EXP_ACCESS;
 
     if (isAlocoWaiting) {
       free = true;
@@ -177,8 +178,7 @@ private:
   /* Va être utilisé pour vérifier si la locomotive qui leave() va dans la même direction
    * que lorsqu'elle est rentré
    */
-  Direction accessingLocoDir;
-  int accessingLocoID;
+  std::map<int, Direction> accessingLocoDir;
 };
 
 #endif // SHAREDSECTION_H
