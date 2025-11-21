@@ -72,3 +72,108 @@ TEST(SharedSection, LeaveWrongDirection_IsError) {
     ASSERT_EQ(section.nbErrors(), 1);
 }
 
+/**
+ * ADDED TESTS
+ */
+
+TEST(SharedSection, TwoDifferentDirection_SerializesCorrectly) {
+    SharedSection section;
+    std::atomic<int> nbIn{0};
+    Locomotive l1(1, 10, 0), l2(2, 10, 0);
+
+    PcoThread t1([&]{
+        section.access(l1, SharedSectionInterface::Direction::D1);
+        enterCritical(nbIn);
+        PcoThread::usleep(1000);
+        leaveCritical(nbIn);
+        section.leave(l1, SharedSectionInterface::Direction::D1);
+        section.release(l1);
+    });
+
+    PcoThread t2([&]{
+        PcoThread::usleep(500);
+        section.access(l2, SharedSectionInterface::Direction::D2);
+        enterCritical(nbIn);
+        leaveCritical(nbIn);
+        section.leave(l2, SharedSectionInterface::Direction::D2);
+    });
+
+    t1.join(); t2.join();
+    ASSERT_EQ(section.nbErrors(), 0);
+}
+/*
+TEST(SharedSection, SecondLoco_LeaveWrongDirection_IsError) {
+    SharedSection section;
+    std::atomic<int> nbIn{0};
+    Locomotive l1(1, 10, 0), l2(2, 10, 0);
+
+    PcoThread t1([&]{
+        section.access(l1, SharedSectionInterface::Direction::D1);
+        enterCritical(nbIn);
+        PcoThread::usleep(1000);
+        leaveCritical(nbIn);
+        section.leave(l1, SharedSectionInterface::Direction::D1);
+        section.release(l1);
+    });
+
+    PcoThread t2([&]{
+        PcoThread::usleep(500);
+        section.access(l2, SharedSectionInterface::Direction::D2);
+        enterCritical(nbIn);
+        leaveCritical(nbIn);
+        section.leave(l2, SharedSectionInterface::Direction::D1);
+    });
+
+    t1.join(); t2.join();
+    ASSERT_EQ(section.nbErrors(), 1);
+}*/
+
+TEST(SharedSection, LeaveWithoutAccess_IsError) {
+    SharedSection section;
+    Locomotive l1(1, 10, 0);
+
+    section.leave(l1, SharedSectionInterface::Direction::D1);
+    ASSERT_EQ(section.nbErrors(), 1);
+}
+
+TEST(SharedSection, ReleaseWithoutLeave_IsError) {
+    SharedSection section;
+    Locomotive l1(1, 10, 0);
+
+    section.access(l1, SharedSectionInterface::Direction::D1);
+    section.release(l1);
+
+    ASSERT_EQ(section.nbErrors(), 1);
+}
+
+TEST(SharedSection, ReleaseWithoutAccess_IsError) {
+    SharedSection section;
+    Locomotive l1(1, 10, 0);
+
+    section.release(l1);
+    ASSERT_EQ(section.nbErrors(), 1);
+}
+
+TEST(SharedSection, ConsecutiveLeave_IsError) {
+    SharedSection section;
+    Locomotive l1(1, 10, 0);
+
+    section.access(l1, SharedSectionInterface::Direction::D1);
+    section.leave(l1, SharedSectionInterface::Direction::D1);
+    section.leave(l1, SharedSectionInterface::Direction::D1);
+
+    ASSERT_EQ(section.nbErrors(), 1);
+}
+
+TEST(SharedSection, LeaveAfterRelease_IsError) {
+    SharedSection section;
+    Locomotive l1(1, 10, 0);
+
+    section.access(l1, SharedSectionInterface::Direction::D1);
+    section.leave(l1, SharedSectionInterface::Direction::D1);
+    section.release(l1);
+    section.leave(l1, SharedSectionInterface::Direction::D1);
+
+    ASSERT_EQ(section.nbErrors(), 1);
+}
+

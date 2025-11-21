@@ -45,7 +45,7 @@ public:
     // TODO
     this->free = true;
     this->isAlocoWaiting = false;
-    this->orderLocoALR = 0;
+    this->cptErrors = 0;
   }
 
   /**
@@ -59,13 +59,14 @@ public:
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
-    if (this->locoErrors[loco.numero()] != EXP_ACCESS) {
-        this->orderLocoALR++;
+    if (this->locoOrderALR[loco.numero()] != EXP_ACCESS) {
+        this->cptErrors++;
         mutex.release();
         return;
     }
-    this->locoErrors[loco.numero()]++;
-
+    // Mise à jour du compteur qui nous permets de vérifier l'ordre
+    // des appels aux fonctions : access(), leave() et release()
+    this->locoOrderALR[loco.numero()]++;
     this->accessingLocoDir[loco.numero()] = d;
 
     if (free) {
@@ -93,12 +94,12 @@ public:
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
-    if (this->locoErrors[loco.numero()] != EXP_LEAVE || this->accessingLocoDir[loco.numero()] != d) {
-        this->orderLocoALR++;
+    if (this->locoOrderALR[loco.numero()] != EXP_LEAVE || this->accessingLocoDir[loco.numero()] != d) {
+        this->cptErrors++;
         mutex.release();
         return;
     }
-    this->locoErrors[loco.numero()]++;
+    this->locoOrderALR[loco.numero()]++;
 
     if (isAlocoWaiting) {
       if (waitingLocoDir != d) {
@@ -126,12 +127,12 @@ public:
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
-    if (this->locoErrors[loco.numero()] != EXP_RELEASE) {
-        this->orderLocoALR++;
+    if (this->locoOrderALR[loco.numero()] != EXP_RELEASE) {
+        this->cptErrors++;
         mutex.release();
         return;
     }
-    this->locoErrors[loco.numero()] = EXP_ACCESS;
+    this->locoOrderALR[loco.numero()] = EXP_ACCESS;
 
     if (isAlocoWaiting) {
       free = true;
@@ -155,7 +156,7 @@ public:
    */
   int nbErrors() override {
     // TODO
-    return this->orderLocoALR;
+    return this->cptErrors;
   }
 
 private:
@@ -168,15 +169,19 @@ private:
   bool free, isAlocoWaiting;
   Direction waitingLocoDir;
   bool emergency_stop = false;
-  std::map<int, int> locoErrors;
 
-  /* L'ordre dont doit se faire les appels aux fonctions :
-   * Access()->Leave()->Release()
-   *    0    ->   1   ->   2
+  /* Variable permettant de savoir si l'ordre des appels aux fonctions access(),
+   * leave() et release() a bien été respecté
+   * Schéma des valeurs a vérifier lors de l'entrée dans l'une des fonctions :
+   *               Access()->Leave()->Release()
+   * locoOrderALR =   0    ->   1   ->   2
    */
-  int orderLocoALR;
+  std::map<int, int> locoOrderALR;
+
+  int cptErrors;
+
   /* Va être utilisé pour vérifier si la locomotive qui leave() va dans la même direction
-   * que lorsqu'elle est rentré
+   * que lorsqu'elle a access()
    */
   std::map<int, Direction> accessingLocoDir;
 };
