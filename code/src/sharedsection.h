@@ -57,7 +57,6 @@ public:
    */
   void access(Locomotive &loco, Direction d) override {
     // TODO
-
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
@@ -76,13 +75,15 @@ public:
       mutex.release();
     } else {
       this->isAlocoWaiting = true;
-      this->waitingLoco = &loco;
       this->waitingLocoDir = d;
       loco.arreter();
       mutex.release();
       sync.acquire();
       // Attente pour ne pas que les passagers aient des hauts le coeur
       PcoThread::usleep(1000000);
+      loco.demarrer();
+      // Release the shared mutex (shared with release function)
+      mutex.release();
     }
   }
 
@@ -145,14 +146,16 @@ public:
     this->locoOrderALR[loco.numero()] = EXP_ACCESS;
 
     if (isAlocoWaiting) {
-      // If an emergency_stop has been trigerred, the loco must not restart
-      if (!emergency_stop) {
-        isAlocoWaiting = false;
-        this->waitingLoco->demarrer();
-      }
+      isAlocoWaiting = false;
       sync.release();
+      // We voluntarily don't release the mutex before releasing the waiting
+      // loco because we wan't the waiting loco thread to start itself back
+      // while beeing protected by the mutex to avoid having an impredictible
+      // time in between the time we release that thread and the time the loco
+      // really starts back.
+    } else {
+      mutex.release();
     }
-    mutex.release();
   }
 
   /**
@@ -184,12 +187,11 @@ private:
   PcoSemaphore sync{0};
   bool free, isAlocoWaiting;
   Direction waitingLocoDir;
-  Locomotive *waitingLoco;
   bool emergency_stop = false;
 
-  /* Conteneur permettant de savoir si l'ordre des appels aux fonctions access(),
-   * leave() et release() a bien été respecté
-   * Schéma des valeurs a vérifier lors de l'entrée dans l'une des fonctions :
+  /* Conteneur permettant de savoir si l'ordre des appels aux fonctions
+   * access(), leave() et release() a bien été respecté Schéma des valeurs a
+   * vérifier lors de l'entrée dans l'une des fonctions :
    *               Access()->Leave()->Release()
    * locoOrderALR =   0    ->   1   ->   2
    */

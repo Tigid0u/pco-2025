@@ -22,11 +22,11 @@
 // Locomotive A
 static Locomotive
     locoA(7 /* Numéro (pour commande trains sur maquette réelle) */,
-          10 /* Vitesse */);
+          7 /* Vitesse */);
 // Locomotive B
 static Locomotive
     locoB(42 /* Numéro (pour commande trains sur maquette réelle) */,
-          12 /* Vitesse */);
+          9 /* Vitesse */);
 
 // Création de la section partagée
 std::shared_ptr<SharedSectionInterface> sharedSection =
@@ -81,7 +81,7 @@ int cmain() {
   diriger_aiguillage(13, TOUT_DROIT, 0);
   diriger_aiguillage(14, DEVIE, 0);
   diriger_aiguillage(15, DEVIE, 0);
-  diriger_aiguillage(16, TOUT_DROIT, 0);
+  diriger_aiguillage(16, DEVIE, 0);
   diriger_aiguillage(17, TOUT_DROIT, 0);
   diriger_aiguillage(18, TOUT_DROIT, 0);
   diriger_aiguillage(19, TOUT_DROIT, 0);
@@ -126,18 +126,19 @@ int cmain() {
    ****************************************************/
 
   // Loco A - points d'entrées dans la section critique:
-  PointEntreeSC ap1 = {24, 23};
-  PointEntreeSC ap2 = {6, 7};
+  PointEntreeSC ap1 = {32, 25};
+  PointEntreeSC ap2 = {7, 14};
 
   // Loco B - points d'entrées dans la section critique:
-  PointEntreeSC bp1 = {20, 19};
-  PointEntreeSC bp2 = {3, 4};
+  PointEntreeSC bp1 = {28, 22};
+  PointEntreeSC bp2 = {4, 10};
 
   // Loco A - modifications aiguillages
-  std::vector<ModifAiguillage> modifsLocoA = {{9, DEVIE}, {8, DEVIE}};
+  std::vector<ModifAiguillage> modifsLocoA = {{15, DEVIE}, {8, DEVIE}};
 
   // Loco B - modifications aiguillages
-  std::vector<ModifAiguillage> modifsLocoB = {{9, TOUT_DROIT}, {8, TOUT_DROIT}};
+  std::vector<ModifAiguillage> modifsLocoB = {{15, TOUT_DROIT},
+                                              {8, TOUT_DROIT}};
 
   // Loco A (tracé A) - section partagée
   SectionPartagee sectionA = {{ap1, ap2}, {modifsLocoA}};
@@ -146,10 +147,10 @@ int cmain() {
   SectionPartagee sectionB = {{bp1, bp2}, {modifsLocoB}};
 
   // Loco A - Tracé A
-  Trace traceA = {sectionA, 32, 2};
+  Trace traceA = {sectionA, 5, 2};
 
   // Loco B - Tracé B
-  Trace traceB = {sectionB, 1, 2};
+  Trace traceB = {sectionB, 30, 2};
 
   // Création du thread pour la loco 0
   std::unique_ptr<Launchable> locoBehaveA =
