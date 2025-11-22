@@ -27,7 +27,8 @@
 
 #include "sharedsectioninterface.h"
 
-// Les valeurs espérée lorsqu'une des locomotives rentre dans access(), leave() ou release()
+// Les valeurs espérée lorsqu'une des locomotives rentre dans access(), leave()
+// ou release()
 #define EXP_ACCESS 0
 #define EXP_LEAVE 1
 #define EXP_RELEASE 2
@@ -61,9 +62,9 @@ public:
 
     // La structure map initialise à "0" les nouvelles entrées
     if (this->locoOrderALR[loco.numero()] != EXP_ACCESS) {
-        this->cptErrors++;
-        mutex.release();
-        return;
+      this->cptErrors++;
+      mutex.release();
+      return;
     }
     // Mise à jour du compteur qui nous permets de vérifier l'ordre
     // des appels aux fonctions : access(), leave() et release()
@@ -75,6 +76,7 @@ public:
       mutex.release();
     } else {
       this->isAlocoWaiting = true;
+      this->waitingLoco = &loco;
       this->waitingLocoDir = d;
       loco.arreter();
       mutex.release();
@@ -91,15 +93,16 @@ public:
    * @param Direction of the locomotive
    */
   void leave(Locomotive &loco, Direction d) override {
-    // TODO    
+    // TODO
 
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
-    if (this->locoOrderALR[loco.numero()] != EXP_LEAVE || this->accessingLocoDir[loco.numero()] != d) {
-        this->cptErrors++;
-        mutex.release();
-        return;
+    if (this->locoOrderALR[loco.numero()] != EXP_LEAVE ||
+        this->accessingLocoDir[loco.numero()] != d) {
+      this->cptErrors++;
+      mutex.release();
+      return;
     }
     // Mise à jour du compteur qui nous permets de vérifier l'ordre
     // des appels aux fonctions : access(), leave() et release()
@@ -132,9 +135,9 @@ public:
 
     // La structure map initialise à "0" les nouvelles entrées
     if (this->locoOrderALR[loco.numero()] != EXP_RELEASE) {
-        this->cptErrors++;
-        mutex.release();
-        return;
+      this->cptErrors++;
+      mutex.release();
+      return;
     }
     // Mise à jour du compteur qui nous permets de vérifier l'ordre
     // des appels aux fonctions : access(), leave() et release().
@@ -194,8 +197,8 @@ private:
 
   int cptErrors;
 
-  /* Va être utilisé pour vérifier si la locomotive qui leave() va dans la même direction
-   * que lorsqu'elle a access()
+  /* Va être utilisé pour vérifier si la locomotive qui leave() va dans la même
+   * direction que lorsqu'elle a access()
    */
   std::map<int, Direction> accessingLocoDir;
 };
