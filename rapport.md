@@ -14,8 +14,6 @@ Cette section partagée est une *resource partagée* et donc il faut la faire fo
 
 ## Choix d'implémentation
 
-Dans cette section, vous **décrivez** vos choix et votre logique pour résoudre le problème posé. Ce que nous attendons de vous, c'est une explication claire et concise. Nous ne voulons pas que vous copiez votre code dans le rapport en disant : "Voilà ce que j'ai fait." Aucun code ne doit apparaître dans ce rapport. Expliquez simplement vos choix, les raisonnements que vous avez suivis, etc.
-
 ### Classe `SharedSection`
 
 C'est dans cette classe où l'on va gérer les accès à la ressource critique qui est le trançon partagé par les deux locomotives.
@@ -54,7 +52,9 @@ C'est dans cette classe où l'on va gérer les accès à la ressource critique q
 - `std::map<int, Direction> accessingLocoDir`
     - Va être utilisé pour vérifier si la locomotive qui `leave()` va dans la même direction que lorsqu'elle a `access()`
     
-### Méthodes
+#### Méthodes
+
+Si un développeur souhaite implémenter le comportement des locomotives en utilisant nos méthodes, il devra faire en sorte de respecter un ordre d'appel sur les méthodes : `access()` --> `leave()` --> `release()`.
 
 **access()**
 
@@ -86,7 +86,7 @@ La locomotive quitte le trançon et à trois possibilités :
 
 3. Une locomotive est en attente et **va** dans la même direction que la locomotive sortante. Dans ce cas, aucune action n'est réalisé, nous appelerons la méthode `release()` un peu plus loin dans le code principal pour laisser une marge de distance entre la locomotive entrante et la sortante.
 
-
+Pour la gestion des erreurs, on va vérifier l'ordre d'appel des méthodes d'accès à la section partagée et en même temps vérifier que la locomotive qui part du trançon va dans la même direction que lorsqu'elle est rentrée dans le trançon.
 
 **release()**
 
@@ -95,7 +95,9 @@ Il y a des protections concurrentiels faites pour les ressources partagées :
 - cptErrors
 - isAlocoWaiting
 
+Cette méthode permet de libérer une locomotive en attente et de reset notre conteneur qui nous permet de faire la gestion d'ordre si l'ordre a été respecté jusque là.
 
+Pour les erreurs, on vérifie l'ordre lié aux appels des méthodes d'accès à la section partagée.
 
 **stopAll()**
 
@@ -103,11 +105,15 @@ Il y a une protection concurrentiel faites pour une ressource partagée :
 
 - emergencyStop
 
+Arrête toutes les locomotives qui essaieraient d'accéder à cette section partagée.
+
 **nbErrors()**
 
 Il y a une protection concurrentiel faites pour une ressource partagée : 
 
 - cptErrors
+
+Retourne le nombre d'erreurs faites lors de l'accès à la section partagée. Par exemple, si le développeur qui implémente la logique des locomotives appel `leave()` avant un `access()`, lorsqu'on appellera cette méthode, la valeur *1* sera retournée.
 
 ## Tests effectués
 
