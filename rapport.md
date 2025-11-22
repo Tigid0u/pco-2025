@@ -16,6 +16,44 @@ Cette section partagée est une *resource partagée* et donc il faut la faire fo
 
 Dans cette section, vous **décrivez** vos choix et votre logique pour résoudre le problème posé. Ce que nous attendons de vous, c'est une explication claire et concise. Nous ne voulons pas que vous copiez votre code dans le rapport en disant : "Voilà ce que j'ai fait." Aucun code ne doit apparaître dans ce rapport. Expliquez simplement vos choix, les raisonnements que vous avez suivis, etc.
 
+### Classe `SharedSection`
+
+C'est dans cette classe où l'on va gérer les accès à la ressource critique qui est le trançon partagé par les deux locomotives.
+
+#### Attributs
+
+- `PcoSemaphore mutex{1}`
+    - Sert à protéger les resources critiques : free, isAlocoWaiting, waitingLocoDir, emergencyStop, cptErrors, accesssingLocoDir
+    
+- `PcoSemaphore sync{0}`
+    - Sert à bloquer une locomotive qui essaie de rentrer dans la section partagée alors qu'une autre est déjà à l'intérieur
+    
+- `bool free`
+    - Sert à indiquer si la section partagée est libre ou non
+    
+- `bool isAlocoWaiting`
+    - Sert à savoir si une locomotive est en attente devant la section partagée et s'il faudra la `release()`
+    
+- `Direction waitingLocoDir`
+    - La direction vers laquelle la locomotive en attente a pris. Servira à savoir s'il faudra `release()` la locomotive en attente, directement après le `leave()` de la locomotive parcourant la section partagée selon leur direction respective
+    
+- `bool emergency_stop = false`
+    - Nous permet de savoir s'il faut arrêter toute les locomotives pour de bon
+    
+- `std::map<int, int> locoOrderALR`
+    - Conteneur permettant de savoir si l'ordre des appels aux fonctions `access()`, `leave()` et `release()` a bien été respecté.
+    
+    - Schéma des valeurs a vérifier lors de l'entrée dans l'une des fonctions :
+    
+                          Access()->Leave()->Release()
+            locoOrderALR =   0    ->   1   ->   2
+
+- `int cptErrors`
+    - Compteur d'erreurs réalisé par le développeur lors de l'usage des méthodes implémentées dans cette classe
+
+- `std::map<int, Direction> accessingLocoDir`
+    - Va être utilisé pour vérifier si la locomotive qui `leave()` va dans la même direction que lorsqu'elle a `access()`
+
 ## Tests effectués
 
 Les trois tests qui nous ont été donné, passent avec brio. Nous avons rajouté de nouveaux tests pour essayer de trouver des cas limites à nos implémentations. Puisque pas mal des tests vérifient si l'on utilise correctement les fonctions `access()`, `leave()` et `release()`, nous ferons référence respectivement à eux via ces acronymes : **A**, **L** et **R**. Des acronymes de directions seront aussi utilisé pour illustrer les sens des locomotives : **D1** et **D2**.
@@ -35,3 +73,40 @@ Tous les tests rajouté passent aussi avec brio, voici ce que nous testons en pl
 - Ordre :
     - loco1 : A(D1)-->L(D1)-->R
     - loco2 : A(D2)-->L(D1)
+
+- Test qu'il y ait une erreur lorsque la 2ème locomotive fasse un `leave()` avec une direction différente de celle lors de l'`access()`
+
+### LeaveWithoutAccess_IsError
+
+- Ordre :
+    - loco1 : L(D1)
+    
+- Test qu'il y ait une erreur lors de l'appel à `leave()` sans `access()` auparavant
+
+### ReleaseWithoutLeave_IsError
+
+- Ordre :
+    - loco1 : A(D1)-->R
+
+- Test qu'il y ait une erreur lorsqu'on oublie de mettre un `leave()` entre un `access()` et un `release()`
+
+### ReleaseWithoutAccess_IsError
+
+- Ordre :
+    - loco1 : R
+
+- Test qu'il y ait une erreur lorsqu'on fait un `release()` sans aucun appel auparavant
+
+### ConsecutiveLeave_IsError
+
+- Ordre :
+    - loco1 : A(D1)-->L(D1)-->L(D1)
+
+- Test qu'il y ait une erreur si 2 `leave()` consécutifs sont réalisés
+
+### LeaveAfterRelease_IsError
+
+- Ordre :
+    - loco1 : A(D1)-->L(D1)-->R-->L(D1)
+    
+- Test la cohérence du compteur d'ordre lorsqu'il a fait une boucle (A-->L-->R). Va tester qu'il y ait une erreur même après avoir fait une boucle entière sans soucis

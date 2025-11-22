@@ -1,11 +1,11 @@
-//  /$$$$$$$   /$$$$$$   /$$$$$$         /$$$$$$   /$$$$$$   /$$$$$$  /$$$$$$$ 
-// | $$__  $$ /$$__  $$ /$$__  $$       /$$__  $$ /$$$_  $$ /$$__  $$| $$____/ 
-// | $$  \ $$| $$  \__/| $$  \ $$      |__/  \ $$| $$$$\ $$|__/  \ $$| $$      
-// | $$$$$$$/| $$      | $$  | $$        /$$$$$$/| $$ $$ $$  /$$$$$$/| $$$$$$$ 
+//  /$$$$$$$   /$$$$$$   /$$$$$$         /$$$$$$   /$$$$$$   /$$$$$$  /$$$$$$$
+// | $$__  $$ /$$__  $$ /$$__  $$       /$$__  $$ /$$$_  $$ /$$__  $$| $$____/
+// | $$  \ $$| $$  \__/| $$  \ $$      |__/  \ $$| $$$$\ $$|__/  \ $$| $$
+// | $$$$$$$/| $$      | $$  | $$        /$$$$$$/| $$ $$ $$  /$$$$$$/| $$$$$$$
 // | $$____/ | $$      | $$  | $$       /$$____/ | $$\ $$$$ /$$____/ |_____  $$
 // | $$      | $$    $$| $$  | $$      | $$      | $$ \ $$$| $$       /$$  \ $$
 // | $$      |  $$$$$$/|  $$$$$$/      | $$$$$$$$|  $$$$$$/| $$$$$$$$|  $$$$$$/
-// |__/       \______/  \______/       |________/ \______/ |________/ \______/ 
+// |__/       \______/  \______/       |________/ \______/ |________/ \______/
 
 #pragma once
 #include <atomic>
@@ -16,6 +16,15 @@ public:
     Locomotive(int id, int /*speed*/, int /*rev*/ = 0) : m_id(id) {}
 
     virtual ~Locomotive() = default;
+
+    int numero() const { return m_id; }
+    int fixeVitesse(int /*vitesse*/) { return 0; }
+    int fixePosition(int /*contactAvant*/, int /*contactArriere*/) { return 0; }
+
+    void inverserSense() {return;}
+    void allumerPhares() { return; }
+    void eteindrePhares() { return; }
+    void afficherMessage(const QString &/*message*/) { return; }
 
     virtual void arreter()  { ++stops_;   running_ = false; }
     virtual void demarrer() { ++starts_;  running_ = true;  }
