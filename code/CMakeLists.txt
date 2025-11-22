@@ -39,7 +39,8 @@ endif()
 
 target_link_libraries(trains_core PUBLIC qtrainsim)
 
-add_executable(pco_lab04 src/cppmain.cpp)
+add_executable(pco_lab04 src/cppmain.cpp
+    src/fake_locomotive.h)
 target_link_libraries(pco_lab04 PRIVATE trains_core -lpcosynchro)
 target_sources(pco_lab04 PRIVATE $<TARGET_OBJECTS:trains_core>)
 file(COPY ../QtrainSim/data DESTINATION ${CMAKE_BINARY_DIR}/code)
@@ -78,3 +79,4 @@ if (WITH_TSAN)
 endif()
 
 add_test(NAME unit_tests COMMAND unit_tests)
+
