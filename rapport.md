@@ -171,3 +171,127 @@ Tous les tests rajouté passent aussi avec brio, voici ce que nous testons en pl
     - loco1 : A(D1)-->L(D1)-->R-->L(D1)
     
 - Test la cohérence du compteur d'ordre lorsqu'il a fait une boucle (A-->L-->R). Va tester qu'il y ait une erreur même après avoir fait une boucle entière sans soucis
+
+### ConsecutiveRelease_IsError
+
+- Ordre :
+    - loco1 : A(D1)-->L(D1)-->R-->R
+
+- Test qu'il y ait une erreur si 2 `release()` consécutifs sont réalisés
+
+## Tests sur simulateur
+
+Nous avons fait des tests de cas limites via le simulateur. Ces tests ont bien été réalisé. 
+
+Chaque tests ont été réalisé avec des vitesses de "7" pour chaque locomotive.
+
+### Attente d'une seconde avant de redémarrer la locomotive en attente d'accéder à la section partagée
+
+**Situation départ**
+
+Une locomotive dans la section partagée et l'autre en attente d'y accéder.
+
+**Action à faire**
+
+Démarrer les deux locomotives en même temps.
+
+**Résultat attendu**
+
+La locomotive en attente, attends une seconde après que le release par la locomotive sortante ait été fait.
+
+### Test d'inertie
+
+**Situation départ**
+
+On place deux locomotives à distance égale de leur entrée respective de la section partagée. Les directions des locomotives importe peu.
+
+**Action à faire**
+
+On les démarre en même temps.
+
+**Résultat attendu**
+
+L'une des locomotives s'arrête bien avant de passer son aiguillage.
+
+### Deux locomotives à l'entrée de la section partagée avec directions opposées
+
+**Situation départ**
+
+On place deux locomotives devant l'entrée respective de la section partagée.
+
+**Action à faire**
+
+On les démarre en même temps.
+
+**Résultat attendu**
+
+L'une des locomotives s'arrête et l'autre continue. Donc pas deux locomotives dans la section partagées.
+
+
+### Deux locomotives à l'entrée de la section partagée avec directions identique
+
+**Situation départ**
+
+On place deux locomotives devant l'entrée respective de la section partagée.
+
+**Action à faire**
+
+On les démarre en même temps.
+
+**Résultat attendu**
+
+L'une des locomotives s'arrête et l'autre continue. Donc pas deux locomotives dans la section partagées. La locomotive en attente n'est pas redémarré à la sortie physique de la section partagée de l'autre locomotive mais un peu plus tard pour laisser de la marge.
+
+### Changement de sens
+
+**Situation départ**
+
+Pas de situation particulière pour ce test car le changement de sens doit se faire dans tous les cas.
+
+**Action à faire**
+
+Fixer dans la structure du tracé le nombre de tour "N" à faire avant le changement de sens et le contact sur lequel le changement doit être fait.
+
+Démarrer les deux locomotives.
+
+**Résultat attendu**
+
+La locomotive fait bien "N" tours avant de changer de sens au contact spécifié dans la structure du tracé.
+
+### Arrêt d'urgence classique
+
+**Situation départ**
+
+Pas de situation particulière mais les locomotives doivent être en fonction.
+
+**Action à faire**
+
+Presser le bouton d'arrêt d'urgence.
+
+**Résultat attendu**
+
+Toutes les locomotives s'arrêtent et il n'est pas possible de les redémarrer.
+
+### Arrêt d'urgence cas limite
+
+**Situation départ**
+
+Une locomotive est proche de sortir de la section partagée.
+
+L'autre est arrêtée en attente de pouvoir rentrer dans la section partagée.
+
+Les deux locomotives sont à l'arrêt.
+
+**Action à faire**
+
+Démarrer les locomotives.
+
+Presser le bouton d'arrêt d'urgence de tel sorte que l'inertie de la locomotive sortante release la locomotive bloquée.
+
+**Résultat attendu**
+
+La locomotive bloquée ne doit pas redémarrer.
+
+L'autre locomotive s'arrête également.
+
+Il n'est pas possible que les locomotives redémarrent.

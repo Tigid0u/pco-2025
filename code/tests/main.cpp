@@ -101,7 +101,7 @@ TEST(SharedSection, TwoDifferentDirection_SerializesCorrectly) {
     t1.join(); t2.join();
     ASSERT_EQ(section.nbErrors(), 0);
 }
-/*
+
 TEST(SharedSection, SecondLoco_LeaveWrongDirection_IsError) {
     SharedSection section;
     std::atomic<int> nbIn{0};
@@ -127,7 +127,7 @@ TEST(SharedSection, SecondLoco_LeaveWrongDirection_IsError) {
     t1.join(); t2.join();
     ASSERT_EQ(section.nbErrors(), 1);
 }
-*/
+
 TEST(SharedSection, LeaveWithoutAccess_IsError) {
     SharedSection section;
     Locomotive l1(1, 10, 0);
@@ -177,3 +177,14 @@ TEST(SharedSection, LeaveAfterRelease_IsError) {
     ASSERT_EQ(section.nbErrors(), 1);
 }
 
+TEST(SharedSection, ConsecutiveRelease_IsError) {
+    SharedSection section;
+    Locomotive l1(1, 10, 0);
+
+    section.access(l1, SharedSectionInterface::Direction::D1);
+    section.leave(l1, SharedSectionInterface::Direction::D1);
+    section.release(l1);
+    section.release(l1);
+
+    ASSERT_EQ(section.nbErrors(), 1);
+}
