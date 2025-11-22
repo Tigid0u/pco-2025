@@ -13,6 +13,7 @@
 #include <QDebug>
 
 #include <pcosynchro/pcosemaphore.h>
+#include <pcosynchro/pcothread.h>
 
 #ifdef USE_FAKE_LOCO
 #include "fake_locomotive.h"
@@ -78,6 +79,8 @@ public:
       loco.arreter();
       mutex.release();
       sync.acquire();
+      // Attente pour ne pas que les passagers aient des hauts le coeur
+      PcoThread::usleep(1000000);
       loco.demarrer();
     }
   }
@@ -161,7 +164,10 @@ public:
    */
   int nbErrors() override {
     // TODO
-    return this->cptErrors;
+    mutex.acquire();
+    int errors = this->cptErrors;
+    mutex.release();
+    return errors;
   }
 
 private:
@@ -175,7 +181,7 @@ private:
   Direction waitingLocoDir;
   bool emergency_stop = false;
 
-  /* Variable permettant de savoir si l'ordre des appels aux fonctions access(),
+  /* Conteneur permettant de savoir si l'ordre des appels aux fonctions access(),
    * leave() et release() a bien été respecté
    * Schéma des valeurs a vérifier lors de l'entrée dans l'une des fonctions :
    *               Access()->Leave()->Release()
