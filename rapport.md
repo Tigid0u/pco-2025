@@ -53,6 +53,61 @@ C'est dans cette classe où l'on va gérer les accès à la ressource critique q
 
 - `std::map<int, Direction> accessingLocoDir`
     - Va être utilisé pour vérifier si la locomotive qui `leave()` va dans la même direction que lorsqu'elle a `access()`
+    
+### Méthodes
+
+**access()**
+
+Il y a des protections concurrentiels faites pour les ressources partagées : 
+
+- cptErrors
+- free
+- isAlocoWaiting
+- waitingLocoDir
+
+Une locomotive ne peut avoir accès au trançon partagé que si elle est libre. Si elle est, alors nous avons exécution normal sinon, la locomotive est mise en attente jusqu'à l'appel d'un `leave()` de la part de l'autre locomotive; elle ne redémarrera pas tout de suite, ceci pour éviter les hauts de coeur aux passagers dans le cas où l'une des locomotives sort au même moment où l'autre rentre dans le trançon, ce qui évite de faire un arrêt et redémarrage de la locomotive en un temps très court.
+
+Au niveau de la gestion des erreurs, on va vérifier que notre compteur d'ordre à bel et bien la bonne valeur, sinon cela signifie qu'on a pas appelé dans le bon ordre les méthodes d'accès à la section partagées (`access()`, `leave()` et `release()`).
+
+**leave()**
+
+Il y a des protections concurrentiels faites pour les ressources partagées : 
+
+- cptErrors
+- free
+- isAlocoWaiting
+- waitingLocoDir
+
+La locomotive quitte le trançon et à trois possibilités :
+
+1. Il n'y a pas de locomotive en attente et donc on va juste indiquer que le trançon est libre.
+
+2. Une locomotive est en attente et **ne va pas** dans la même direction que la locomotive sortante. Dans ce cas, on va appeler la méthode `release()` tout de suite car nous n'avons pas besoin de laisser une marge de distance entre la locomotive sortante et la rentrante.
+
+3. Une locomotive est en attente et **va** dans la même direction que la locomotive sortante. Dans ce cas, aucune action n'est réalisé, nous appelerons la méthode `release()` un peu plus loin dans le code principal pour laisser une marge de distance entre la locomotive entrante et la sortante.
+
+
+
+**release()**
+
+Il y a des protections concurrentiels faites pour les ressources partagées : 
+
+- cptErrors
+- isAlocoWaiting
+
+
+
+**stopAll()**
+
+Il y a une protection concurrentiel faites pour une ressource partagée : 
+
+- emergencyStop
+
+**nbErrors()**
+
+Il y a une protection concurrentiel faites pour une ressource partagée : 
+
+- cptErrors
 
 ## Tests effectués
 
