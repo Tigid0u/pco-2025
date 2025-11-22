@@ -26,6 +26,11 @@
 
 #include "sharedsectioninterface.h"
 
+// Les valeurs espérée lorsqu'une des locomotives rentre dans access(), leave() ou release()
+#define EXP_ACCESS 0
+#define EXP_LEAVE 1
+#define EXP_RELEASE 2
+
 /**
  * @brief La classe SharedSection implémente l'interface SharedSectionInterface
  * qui propose les méthodes liées à la section partagée.
@@ -40,6 +45,7 @@ public:
     // TODO
     this->free = true;
     this->isAlocoWaiting = false;
+    this->cptErrors = 0;
   }
 
   /**
@@ -49,17 +55,30 @@ public:
    */
   void access(Locomotive &loco, Direction d) override {
     // TODO
+
     mutex.acquire();
+
+    // La structure map initialise à "0" les nouvelles entrées
+    if (this->locoOrderALR[loco.numero()] != EXP_ACCESS) {
+        this->cptErrors++;
+        mutex.release();
+        return;
+    }
+    // Mise à jour du compteur qui nous permets de vérifier l'ordre
+    // des appels aux fonctions : access(), leave() et release()
+    this->locoOrderALR[loco.numero()]++;
+    this->accessingLocoDir[loco.numero()] = d;
+
     if (free) {
       this->free = false;
       mutex.release();
     } else {
       this->isAlocoWaiting = true;
-      loco.arreter();
-      this->waitingLoco = loco;
       this->waitingLocoDir = d;
+      loco.arreter();
       mutex.release();
       sync.acquire();
+      loco.demarrer();
     }
   }
 
@@ -70,8 +89,20 @@ public:
    * @param Direction of the locomotive
    */
   void leave(Locomotive &loco, Direction d) override {
-    // TODO
+    // TODO    
+
     mutex.acquire();
+
+    // La structure map initialise à "0" les nouvelles entrées
+    if (this->locoOrderALR[loco.numero()] != EXP_LEAVE || this->accessingLocoDir[loco.numero()] != d) {
+        this->cptErrors++;
+        mutex.release();
+        return;
+    }
+    // Mise à jour du compteur qui nous permets de vérifier l'ordre
+    // des appels aux fonctions : access(), leave() et release()
+    this->locoOrderALR[loco.numero()]++;
+
     if (isAlocoWaiting) {
       if (waitingLocoDir != d) {
         // Locos are going the opposite direction ==> free the waiting loco
@@ -94,11 +125,23 @@ public:
    */
   void release(Locomotive &loco) override {
     // TODO
+
     mutex.acquire();
+
+    // La structure map initialise à "0" les nouvelles entrées
+    if (this->locoOrderALR[loco.numero()] != EXP_RELEASE) {
+        this->cptErrors++;
+        mutex.release();
+        return;
+    }
+    // Mise à jour du compteur qui nous permets de vérifier l'ordre
+    // des appels aux fonctions : access(), leave() et release().
+    // On reprend une valeur initiale arrivé à la fin de la chaîne
+    this->locoOrderALR[loco.numero()] = EXP_ACCESS;
+
     if (isAlocoWaiting) {
-      free = true;
+      // free = true;
       isAlocoWaiting = false;
-      this->waitingLoco.demarrer();
       sync.release();
     }
     mutex.release();
@@ -118,7 +161,7 @@ public:
    */
   int nbErrors() override {
     // TODO
-    return 0;
+    return this->cptErrors;
   }
 
 private:
@@ -129,9 +172,23 @@ private:
   PcoSemaphore mutex{1};
   PcoSemaphore sync{0};
   bool free, isAlocoWaiting;
-  Locomotive waitingLoco;
   Direction waitingLocoDir;
   bool emergency_stop = false;
+
+  /* Variable permettant de savoir si l'ordre des appels aux fonctions access(),
+   * leave() et release() a bien été respecté
+   * Schéma des valeurs a vérifier lors de l'entrée dans l'une des fonctions :
+   *               Access()->Leave()->Release()
+   * locoOrderALR =   0    ->   1   ->   2
+   */
+  std::map<int, int> locoOrderALR;
+
+  int cptErrors;
+
+  /* Va être utilisé pour vérifier si la locomotive qui leave() va dans la même direction
+   * que lorsqu'elle a access()
+   */
+  std::map<int, Direction> accessingLocoDir;
 };
 
 #endif // SHAREDSECTION_H
