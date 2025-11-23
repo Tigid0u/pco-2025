@@ -26,7 +26,7 @@ static Locomotive
 // Locomotive B
 static Locomotive
     locoB(42 /* Numéro (pour commande trains sur maquette réelle) */,
-          9 /* Vitesse */);
+          7 /* Vitesse */);
 
 // Création de la section partagée
 std::shared_ptr<SharedSectionInterface> sharedSection =
@@ -109,7 +109,6 @@ int cmain() {
   // Loco b - Direction de départ
   SharedSectionInterface::Direction dirLocoB = COUNTERCLOCKWISE;
   locoB.inverserSens();
-
   /***********
    * Message *
    **********/
@@ -147,10 +146,10 @@ int cmain() {
   SectionPartagee sectionB = {{bp1, bp2}, {modifsLocoB}};
 
   // Loco A - Tracé A
-  Trace traceA = {sectionA, 5, 2};
+  Trace traceA = {sectionA, 5, 3};
 
   // Loco B - Tracé B
-  Trace traceB = {sectionB, 30, 2};
+  Trace traceB = {sectionB, 30, 3};
 
   // Création du thread pour la loco 0
   std::unique_ptr<Launchable> locoBehaveA =

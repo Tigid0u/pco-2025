@@ -81,7 +81,10 @@ public:
       sync.acquire();
       // Attente pour ne pas que les passagers aient des hauts le coeur
       PcoThread::usleep(1000000);
-      loco.demarrer();
+      // If an emergency_stop occurred the loco waiting should not be restarted
+      if (!emergency_stop) {
+        loco.demarrer();
+      }
       // Release the shared mutex (shared with release function)
       mutex.release();
     }
@@ -111,10 +114,15 @@ public:
 
     if (isAlocoWaiting) {
       if (waitingLocoDir != d) {
-        // Locos are going the opposite direction ==> free the waiting loco
+        // Locos are going the opposite direction ==> release the waiting loco
         // directly
-        mutex.release();
-        release(loco);
+        isAlocoWaiting = false;
+        sync.release();
+        // We voluntarily don't release the mutex before releasing the waiting
+        // loco because we wan't the waiting loco thread to start itself back
+        // while beeing protected by the mutex to avoid having an impredictible
+        // time in between the time we release that thread and the time the loco
+        // really starts back.
       } else {
         mutex.release();
       }
@@ -131,7 +139,6 @@ public:
    */
   void release(Locomotive &loco) override {
     // TODO
-
     mutex.acquire();
 
     // La structure map initialise à "0" les nouvelles entrées
