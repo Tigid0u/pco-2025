@@ -121,7 +121,7 @@ int cmain() {
    ********************/
 
   /****************************************************
-   * Définition des tracés et section(s) criritque(s) *
+   * Définition des tracés et section(s) critique(s) *
    ****************************************************/
 
   // Loco A - points d'entrées dans la section critique:

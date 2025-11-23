@@ -1,22 +1,25 @@
 # Lab04 - Gestion de ressources partagées
 
-Auteurs : Alberto de Sousa Lopes, Nolan Evard
+## Groupe
+
+- Alberto de Sousa Lopes
+- Nolan Evard
 
 ## Introduction au problème
 
-Nous devons implémenter une simulation de parcours entre deux trains avec une section de leur parcours qui est partagée.
+Nous devons implémenter une simulation de parcours entre deux locomotives. Chaque locomotive suit un tracé qui lui est propre mais les deux locomotive doivent passer par une section commune du circuit, la **section partagée**.
 
-Nous avons à disposition des fichiers qui implémentent déjà le suivi du tracer d'une locomotive avec sa gestion de vitesse et d'inertie lorsqu'on la stop.
+Pour éviter des collisions entre les locomotives, nous devons synchroniser l'accès à cette section partagée à l'aide des mécanismes d'exclusions mutuelle vus en classe et selon les règles d'accès mentionnées dans la données (notamment en fonction de leurs directions).
 
-Notre objectif est de faire en sorte que les locomotives aient un sens de priorité (laisser le passage) lorsqu'elles veulent passer dans une section du parcours qui est partagé. Cela demande d'implémenter des méthodes dans le fichier `sharedsection.h` comme `access()`, `leave()` et `release()`. Ces fonctions sont utilisés dans le fichier `locomotivebehaviour.cpp` pour implémenter la logique des locomotives. La logique des locomotives peut être implémenter par n'importe qui pour autant qu'ils aient le fichier `sharedsection.h`. Nous devons donc mettre en place un compteur d'erreur d'implémentation dans ce fichier afin d'aider le développeur à implémenter sa logique des locomotives. Ce compteur va vérifier qu'une locomotive ne sorte pas d'une section partagée (`leave()`) alors que cette locomotive n'est jamais rentré dans la section partagée (`access()`) en premier lieu. Une locomotive qui accède à une section partagée (`access()`) ne peut pas en sortir (`leave()`) avec une direction différente du point d'entrée et la deuxième locomotive ne peut pas en sortir à la place de la première. Nous devons aussi mettre un arrêt d'urgence capable d'arrêter toutes les locomotives et de ne pas leur permettre de se redémarrer.
+Cette section partagée est une *resource partagée*, ses ressources doivent donc également être protégée contre les accès concurrents.
 
-Cette section partagée est une *resource partagée* et donc il faut la faire fonctionner concurentiellement parlant.
+Il doit également y avoir un arrêt d'urgence permettant de stopper les locomotives à tout moment sans qu'elles puissent redémarrer.
 
 ## Choix d'implémentation
 
 ### Classe `SharedSection`
 
-C'est dans cette classe où l'on va gérer les accès à la ressource critique qui est le trançon partagé par les deux locomotives.
+C'est dans cette classe où l'on va gérer les accès à la ressource critique qui est le tronçon partagé par les deux locomotives.
 
 #### Attributs
 
@@ -58,16 +61,18 @@ Si un développeur souhaite implémenter le comportement des locomotives en util
 
 **access()**
 
-Il y a des protections concurrentiels faites pour les ressources partagées : 
+Il y a des protections concurrentielles faites pour les ressources partagées : 
 
 - cptErrors
 - free
 - isAlocoWaiting
 - waitingLocoDir
 
-Une locomotive ne peut avoir accès au trançon partagé que si elle est libre. Si elle est, alors nous avons exécution normal sinon, la locomotive est mise en attente jusqu'à l'appel d'un `leave()` de la part de l'autre locomotive; elle ne redémarrera pas tout de suite, ceci pour éviter les hauts de coeur aux passagers dans le cas où l'une des locomotives sort au même moment où l'autre rentre dans le trançon, ce qui évite de faire un arrêt et redémarrage de la locomotive en un temps très court.
+Une locomotive ne peut avoir accès au tronçon partagé que si il est libre. Si il est, alors nous avons exécution normal sinon, la locomotive est mise en attente jusqu'à l'appel d'un `leave()` de la part de l'autre locomotive; elle ne redémarrera pas tout de suite, ceci pour éviter les hauts le cœur aux passagers dans le cas où l'une des locomotives sort au même moment où l'autre rentre dans le tronçon, ce qui évite de faire un arrêt et redémarrage de la locomotive en un temps très court.
 
 Au niveau de la gestion des erreurs, on va vérifier que notre compteur d'ordre à bel et bien la bonne valeur, sinon cela signifie qu'on a pas appelé dans le bon ordre les méthodes d'accès à la section partagées (`access()`, `leave()` et `release()`).
+
+**Mutex partagé**: Comme mentionné ci-dessous dans la section consacrée à la méthode `leave()`, les deux méthode partagent un mutex (qui donc sera partagé entre les deux threads des locomotives). C'est pour cette raison que dans cette méthode il y a un appel à `release()` "de trop".
 
 **leave()**
 
@@ -78,19 +83,19 @@ Il y a des protections concurrentiels faites pour les ressources partagées :
 - isAlocoWaiting
 - waitingLocoDir
 
-La locomotive quitte le trançon et à trois possibilités :
+La locomotive quitte le tronçon et à trois possibilités :
 
-1. Il n'y a pas de locomotive en attente et donc on va juste indiquer que le trançon est libre.
+1. Il n'y a pas de locomotive en attente et donc on va juste indiquer que le tronçon est libre.
 
 2. Une locomotive est en attente et **ne va pas** dans la même direction que la locomotive sortante. Dans ce cas, on va appeler la méthode `release()` tout de suite car nous n'avons pas besoin de laisser une marge de distance entre la locomotive sortante et la rentrante.
 
 3. Une locomotive est en attente et **va** dans la même direction que la locomotive sortante. Dans ce cas, aucune action n'est réalisé, nous appelerons la méthode `release()` un peu plus loin dans le code principal pour laisser une marge de distance entre la locomotive entrante et la sortante.
 
-Pour la gestion des erreurs, on va vérifier l'ordre d'appel des méthodes d'accès à la section partagée et en même temps vérifier que la locomotive qui part du trançon va dans la même direction que lorsqu'elle est rentrée dans le trançon.
+Pour la gestion des erreurs, on va vérifier l'ordre d'appel des méthodes d'accès à la section partagée et en même temps vérifier que la locomotive qui part du tronçon va dans la même direction que lorsqu'elle est rentrée dans le tronçon.
 
 **release()**
 
-Il y a des protections concurrentiels faites pour les ressources partagées : 
+Il y a des protections concurrentielles faites pour les ressources partagées : 
 
 - cptErrors
 - isAlocoWaiting
@@ -99,13 +104,15 @@ Cette méthode permet de libérer une locomotive en attente et de reset notre co
 
 Pour les erreurs, on vérifie l'ordre lié aux appels des méthodes d'accès à la section partagée.
 
+**Mutex partagé**: Comme nous l'avons vu en cours, nous avons utilisé un partage de mutex entre la méthode `release()` et la méthode `access()`. En effet lorsqu'il y a une locomotive en attente nous ne relâchons pas le mutex en libérant la locomotive en attente. Ce qui permet de garantir que la locomotive redémarre bien au même moment où l'ont dit qu'il n'y a plus de locomotive en attente. C'est donc le thread de la locomotive en attente qui va libérer le mutex une fois que la locomotive aura redémarré. C'est pour cette raison qu'à première vue il y a un appel à `release()j manquant dans cette méthode.
+
 **stopAll()**
 
-Il y a une protection concurrentiel faites pour une ressource partagée : 
+Comme nous l'avons compris, cette méthode doit permettre de s'assurer qu'aucune locomotive ne puisse accéder à la section critique si il y a un arrêt d'urgence.
 
-- emergencyStop
+Ceci serait notamment possible si, lors d'un arrêt d'urgence, nous avons une locomotive en attente d'accéder à la section partagée et l'autre proche de la sortie de la section partagée. Avec l'inertie, la locomotive sortante ne s'arrête pas directement et arrive sur le contact de sortie effectuant ainsi un appel à `release()` qui redémarrerait la locomotive en attente.
 
-Arrête toutes les locomotives qui essaieraient d'accéder à cette section partagée.
+Pour éviter cela, nous avons utiliser un booléen d'arrêt d'urgence qui permet de vérifier si il y a eu un arrêt d'urgence avant de redémarrer la locomotive. En combinant cela avec la fonction d'arrêt d'urgence qui arrête les deux locomotives et qui fixe leur vitesses à `0`, elles ne peuvent pas redémarrer.
 
 **nbErrors()**
 
@@ -113,7 +120,49 @@ Il y a une protection concurrentiel faites pour une ressource partagée :
 
 - cptErrors
 
-Retourne le nombre d'erreurs faites lors de l'accès à la section partagée. Par exemple, si le développeur qui implémente la logique des locomotives appel `leave()` avant un `access()`, lorsqu'on appellera cette méthode, la valeur *1* sera retournée.
+Retourne le nombre d'erreurs faites lors de l'accès à la section partagée. Par exemple, si le développeur qui implémente la logique des locomotives appel jleave()` avant un `access()`, lorsqu'on appellera cette méthode, la valeur *1* sera retournée.
+
+### Locomotivebehaviour
+
+Cette classe permet de gérer le comportement des locomotives sur la maquette. Pour rendre cette classe la plus générique possible nous avons déclarer un certain nombre de structure permettant de représenter les informations nécessaires.
+
+Voici les structures déclarées et nécessaires au bon fonctionnement de la classe.
+
+#### `struct PoinEntreeSC`
+
+Cette structure permet de représenter un point d'entrée d'une section critique. En effet une section critique a 2 point d'entrées et ce par locomotive comme chaque locomotive suit son propre tracé.
+
+Le `contactExterne` est le premier ou le dernier contact (selon la direction de la loco) par lequel la locomotive va passer en entrant / sortant de la section critique (partagée). Il est utilisé pour relâcher une potentielle locomotive en attente d'accéder à la section critique (effectif si les deux locomotive vont dans la même direction).
+
+A l'inverse le `contactInterne` représente l'entrée (ou la sortie selon le sens de la loco) physique de la section critique.
+
+#### `struct ModifAiguillage`
+
+Cette structure, comme son nom l'indique, est utilisée pour représenter la modification d'un aiguillage. Comme chaque locomotive suit son propre tracé, des aiguillages doivent être modifiés lorsque la locomotive entre dans la section critique pour qu'elle suive le bon tracé.
+
+#### `struct SectionPartagee`
+
+Cette structure contient les modifications d'aiguillage à faire pour une section critique (propre à chaque locomotive) ainsi que les points d'entrées de la section critique (également propres à chaque locomotives).
+
+#### `struct Trace`
+
+Représente le tracé d'une locomotive. Chaque locomotive a son propre tracé et un tracé contient sa section critique, le point de changement de sens et le nombre de tours que la locomotive parcourant le tracé fait avant de changer de sens. Ainsi chaque locomotive peut faire un nombre de tours différents avant de changer de sens.
+
+#### Commentaires supplémentaires
+
+Cette approche permet d'avoir un comportement le plus générique possible (pas de valeurs "en dur" dans le code de la classe). C'est l'utilisateur qui définit le tracé lors de la création des threads en passant le tracé en paramètre du constructeur de la classe.
+
+## Paramètres de la simulation
+
+Pour que notre implémentation fonctionne de façon optimale, nous avons utilisé (et donc modifié par rapport à l'origine dans le fichier `cppmain.cpp`) les paramètres suivants:
+
+- Vitesses des deux locomotives: `7`
+
+- Contact de changement de sens
+    - Locomotive A: `5`
+    - Locomotive B: `30`
+
+- Nombre de tours avant changement de sens (pour les 2 locos): `3`
 
 ## Tests effectués
 
