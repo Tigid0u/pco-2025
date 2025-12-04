@@ -4,6 +4,11 @@
 
 #include "van.h"
 #include "config.h"
+#include <algorithm>
+#include <cassert>
+#include <cstddef>
+#include <cstdlib>
+#include <ctime>
 #include <vector>
 
 BikingInterface *Van::binkingInterface = nullptr;
@@ -70,11 +75,43 @@ void Van::loadAtDepot() {
 void Van::balanceSite(unsigned int _site) {
   // TODO: implement this method
   size_t nbBikesAtSite = stations[_site]->nbBikes();
+  // Nb bikes in Van (a in the formula)
+  size_t nbBikesInVan = cargo.size();
+  std::srand(time(nullptr));
 
   if (nbBikesAtSite > (BORNES - 2)) {
-    // TODO: finish this
+    // Load min(Vi − (B − 2), 4 − a) bikes in the van
+    int c = std::min((nbBikesAtSite - (BORNES - 2)), (4 - nbBikesInVan));
+    std::vector<Bike *> loadedBikes = stations[DEPOT_ID]->getBikes(c);
+
+    this->cargo.insert(cargo.end(), loadedBikes.begin(), loadedBikes.end());
   } else if (nbBikesAtSite <= (BORNES - 2)) {
-    // TODO: finish this
+    // Amount of bikes to drop at site
+    int c = std::min(((BORNES - 2) - nbBikesAtSite), nbBikesInVan);
+    int nbBikesDropped = 0;
+    Bike *temp_bike = nullptr;
+
+    for (size_t t = 0; t < Bike::nbBikeTypes; t++) {
+      if (stations[_site]->countBikesOfType(t) == 0 &&
+          (temp_bike = takeBikeFromCargo(t)) != nullptr) {
+        stations[_site]->putBike(temp_bike);
+        ++nbBikesDropped;
+        // If the right amount of bike has been dropped, exit loop
+        if (nbBikesDropped == c) {
+          break;
+        }
+      }
+    }
+    // Drop random type of bike until the number of bike to drop is reached or
+    // van is empty
+    while (nbBikesDropped < c && cargo.size() > 0) {
+      // Choose random bike type
+      int t = rand() % Bike::nbBikeTypes;
+      temp_bike = takeBikeFromCargo(t);
+      stations[_site]->putBike(temp_bike);
+      ++nbBikesDropped;
+      assert(temp_bike != nullptr);
+    }
   }
   if (binkingInterface) {
     binkingInterface->setBikes(
@@ -89,6 +126,10 @@ void Van::returnToDepot() {
 
   // TODO: implement this method. If the van carries bikes, then leave them
 
+  // Drop all bikes to DEPOT
+  stations[DEPOT_ID]->addBikes({cargo.begin(), cargo.end()});
+  // Empty van
+  cargo.clear();
   if (binkingInterface) {
     binkingInterface->setBikes(DEPOT_ID, stations[DEPOT_ID]->nbBikes());
   }
