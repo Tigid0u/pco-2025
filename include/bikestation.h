@@ -1,3 +1,7 @@
+/**
+ * Authors : Alberto de Sousa Lopes, Nolan Evard
+**/
+
 #ifndef BIKESTATION_H
 #define BIKESTATION_H
 
@@ -5,6 +9,8 @@
 #include <deque>
 #include <array>
 #include "bike.h"
+#include <pcosynchro/pcoconditionvariable.h>
+#include <pcosynchro/pcomutex.h>
 
 /**
  * @brief Thread-safe bike station storing bikes by type with a limited capacity.
@@ -114,6 +120,40 @@ private:
      * @brief Maximum number of bikes that can be stored in this station.
      */
     const size_t capacity;
+
+    std::vector<Bike*> bikes;
+
+    PcoConditionVariable bikeEmpty, bikeFull;
+    PcoMutex mutex;
+
+    /**
+     * @brief Inserts a bike into the station without mutex.
+     *
+     * If the station is full, the calling thread blocks until a slot becomes
+     * available or the station is marked as ending.
+     *
+     * @param _bike Pointer to the bike to put into the station. Must not be null.
+     */
+    void putBikeWithoutMutex(Bike *_bike);
+
+    /**
+     * @brief Retrieves one bike of the requested type from the station without mutex.
+     *
+     * If no bike of the requested type is available, the calling thread waits
+     * until one is put or until the station is ending.
+     *
+     * @param _bikeType Requested bike type index (0..Bike::nbBikeTypes-1).
+     * @return Pointer to the retrieved bike, or nullptr if the station is ending.
+     */
+    Bike* getBikeWithoutMutex(size_t _bikeType);
+
+    /**
+     * @brief Counts the bikes of a specific type currently stored without mutex.
+     *
+     * @param type Bike type index (0..Bike::nbBikeTypes-1).
+     * @return Number of bikes of the given type in the station.
+     */
+    size_t countBikesOfTypeWithoutMutex(size_t type) const;
 };
 
 #endif // BIKESTATION_H
