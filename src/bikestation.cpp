@@ -6,6 +6,13 @@
 
 BikeStation::BikeStation(int _capacity) : capacity(_capacity) {
     bikes.reserve(capacity);
+    shouldEnd = false;
+
+    nextPutTicket = 0;
+    ticketBeingServedPut = 0;
+
+    nextGetTicket = 0;
+    ticketBeingServedGet = 0;
 }
 
 BikeStation::~BikeStation() {
@@ -14,11 +21,20 @@ BikeStation::~BikeStation() {
 
 void BikeStation::putBikeWithoutMutex(Bike* _bike){
     // TODO: implement this method
-    while (bikes.size() == capacity) {
+
+    uint64_t myTicket = nextPutTicket++;
+    // Check that it's this thread's turn to add a bike or if the station is full
+    while ((bikes.size() == capacity) || (myTicket != ticketBeingServedPut)) {
         bikeFull.wait(&mutex);
+        if (shouldEnd) {
+            return;
+        }
     }
+    // Add the bike
     bikes.push_back(_bike);
-    bikeEmpty.notifyOne();
+    // FIFO
+    ++ticketBeingServedPut;
+    bikeEmpty.notifyAll();
 }
 
 void BikeStation::putBike(Bike* _bike){
@@ -28,12 +44,7 @@ void BikeStation::putBike(Bike* _bike){
     mutex.unlock();
 }
 
-Bike* BikeStation::getBikeWithoutMutex(size_t _bikeType) {
-    // TODO: implement this method
-    while (countBikesOfTypeWithoutMutex(_bikeType) == 0) {
-        bikeEmpty.wait(&mutex);
-    }
-
+Bike* BikeStation::popBikeType(size_t _bikeType) {
     Bike *bike;
     // Search for the position of the bike wanted
     for (size_t i = 0; i < nbBikes; ++i) {
@@ -44,6 +55,26 @@ Bike* BikeStation::getBikeWithoutMutex(size_t _bikeType) {
             break;
         }
     }
+    return bike;
+}
+
+Bike* BikeStation::getBikeWithoutMutex(size_t _bikeType) {
+    // TODO: implement this method
+
+    uint64_t myTicket = nextGetTicket++;
+    while ((countBikesOfTypeWithoutMutex(_bikeType) == 0) ||
+           (myTicket != ticketBeingServedGet)) {
+        bikeEmpty.wait(&mutex);
+        if (shouldEnd) {
+            return nullptr;
+        }
+    }
+
+    Bike *bike = popBikeType(_bikeType);
+
+    // FIFO
+    ++ticketBeingServedGet;
+    bikeFull.notifyAll();
     return bike;
 }
 
@@ -58,13 +89,18 @@ Bike* BikeStation::getBike(size_t _bikeType) {
 std::vector<Bike*> BikeStation::addBikes(std::vector<Bike*> _bikesToAdd) {
     // TODO: implement this method
     mutex.lock();
-    for (int32_t i = _bikesToAdd.size() - 1; i >= 0 ; ++i) {
+    size_t size = _bikesToAdd.size();
+    for (int32_t i = 0; i < size ; ++i) {
+        // End of simulation
+        if (shouldEnd) {
+            return _bikesToAdd;
+        }
         // To avoid the wait inside the function putBike()
         if (nbBikes() == capacity) {
             break;
         }
         // Add the bike
-        putBikeWithoutMutex(_bikesToAdd.back());
+        bikes.push_back(_bikesToAdd.back());
         _bikesToAdd.pop_back();
     }
 
@@ -78,14 +114,18 @@ std::vector<Bike*> BikeStation::getBikes(size_t _nbBikes) {
     // TODO: implement this method
     mutex.lock();
 
-    while ((idBikeTypes != Bike::nbBikeTypes) && (_nbBikes > 0) && (nbBikes() != 0)) {
+    while ((_nbBikes > 0) && (nbBikes() > 0)) {
+        // End of simulation
+        if (shouldEnd) {
+            return result;
+        }
         // To avoid the wait inside the function getBike()
         if (countBikesOfTypeWithoutMutex(idBikeTypes) == 0) {
             ++idBikeTypes;
             continue;
         }
         // Get the bike
-        result.push_back(getBikeWithoutMutex(idBikeTypes));
+        result.push_back(popBikeType(idBikeTypes));
         _nbBikes--;
     }
     mutex.unlock();
@@ -123,4 +163,9 @@ size_t BikeStation::nbSlots() {
 
 void BikeStation::ending() {
    // TODO: implement this method
+    mutex.lock();
+    shouldEnd = true;
+    bikeEmpty.notifyAll();
+    bikeFull.notifyAll();
+    mutex.unlock();
 }

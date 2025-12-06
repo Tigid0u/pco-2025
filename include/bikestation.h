@@ -121,10 +121,19 @@ private:
      */
     const size_t capacity;
 
+    bool shouldEnd;
+
     std::vector<Bike*> bikes;
 
     PcoConditionVariable bikeEmpty, bikeFull;
     PcoMutex mutex;
+
+    // FIFO system for putting a bike
+    uint64_t nextPutTicket;
+    uint64_t ticketBeingServedPut;
+    // FIFO system for getting a bike
+    uint64_t nextGetTicket;
+    uint64_t ticketBeingServedGet;
 
     /**
      * @brief Inserts a bike into the station without mutex.
@@ -135,6 +144,14 @@ private:
      * @param _bike Pointer to the bike to put into the station. Must not be null.
      */
     void putBikeWithoutMutex(Bike *_bike);
+
+    /**
+     * @brief Pop the oldest bike of the type given in the parameter.
+     * The type of bike has to already be inside of @bikes.
+     * @param _bikeType Type of the bike wanted
+     * @return Oldest bike of type @_bikeType
+     */
+    Bike* popBikeType(size_t _bikeType);
 
     /**
      * @brief Retrieves one bike of the requested type from the station without mutex.
