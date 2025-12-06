@@ -47,11 +47,11 @@ void BikeStation::putBike(Bike* _bike){
 Bike* BikeStation::popBikeType(size_t _bikeType) {
     Bike *bike;
     // Search for the position of the bike wanted
-    for (size_t i = 0; i < nbBikes; ++i) {
+    for (size_t i = 0; i < bikes.size(); ++i) {
         if (bikes[i]->bikeType == _bikeType) {
             // Person takes a bike
             bike = bikes[i];
-            bikes.erase(i);
+            bikes.erase(bikes.begin() + i);
             break;
         }
     }
@@ -96,7 +96,7 @@ std::vector<Bike*> BikeStation::addBikes(std::vector<Bike*> _bikesToAdd) {
             return _bikesToAdd;
         }
         // To avoid the wait inside the function putBike()
-        if (nbBikes() == capacity) {
+        if (bikes.size() == capacity) {
             break;
         }
         // Add the bike
@@ -114,7 +114,7 @@ std::vector<Bike*> BikeStation::getBikes(size_t _nbBikes) {
     // TODO: implement this method
     mutex.lock();
 
-    while ((_nbBikes > 0) && (nbBikes() > 0)) {
+    while ((_nbBikes > 0) && (bikes.size() > 0)) {
         // End of simulation
         if (shouldEnd) {
             return result;
@@ -135,7 +135,7 @@ std::vector<Bike*> BikeStation::getBikes(size_t _nbBikes) {
 size_t BikeStation::countBikesOfTypeWithoutMutex(size_t type) const {
     // TODO: implement this method
     size_t cpt = 0;
-    for (size_t i = 0; i < nbBikes(); ++i) {
+    for (size_t i = 0; i < bikes.size(); ++i) {
         if (bikes[i]->bikeType == type) {
             ++cpt;
         }
@@ -154,7 +154,10 @@ size_t BikeStation::countBikesOfType(size_t type) const {
 
 size_t BikeStation::nbBikes() {
     // TODO: implement this method
-    return bikes.size();
+    mutex.lock();
+    size_t size = bikes.size();
+    mutex.unlock();
+    return size;
 }
 
 size_t BikeStation::nbSlots() {

@@ -126,7 +126,9 @@ private:
     std::vector<Bike*> bikes;
 
     PcoConditionVariable bikeEmpty, bikeFull;
-    PcoMutex mutex;
+    // mutable was found thanks to chatGPT because I couldn't use a mutex inside
+    // a method declared const
+    mutable PcoMutex mutex;
 
     // FIFO system for putting a bike
     uint64_t nextPutTicket;
