@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <ctime>
 #include <vector>
+#include <pcosynchro/pcothread.h>
 
 BikingInterface *Van::binkingInterface = nullptr;
 std::array<BikeStation *, NB_SITES_TOTAL> Van::stations{};
@@ -17,7 +18,7 @@ std::array<BikeStation *, NB_SITES_TOTAL> Van::stations{};
 Van::Van(unsigned int _id) : id(_id), currentSite(DEPOT_ID) {}
 
 void Van::run() {
-  while (true /*TODO: clean stop*/) {
+  while (!PcoThread::thisThread()->stopRequested() /*TODO: clean stop*/) {
     loadAtDepot();
     for (unsigned int s = 0; s < NBSITES; ++s) {
       driveTo(s);
@@ -104,7 +105,7 @@ void Van::balanceSite(unsigned int _site) {
     }
     // Drop random type of bike until the number of bike to drop is reached or
     // van is empty
-    while (nbBikesDropped < c && cargo.size() > 0) {
+    while ((nbBikesDropped < c) && (cargo.size() > 0)) {
       // Choose random bike type
       int t = rand() % Bike::nbBikeTypes;
       temp_bike = takeBikeFromCargo(t);

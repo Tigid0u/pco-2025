@@ -26,6 +26,12 @@ std::vector<std::unique_ptr<PcoThread>>* globalThreads = nullptr;
 // Should stop all threads and release waiting ones
 void stopSimulation() {
     // TODO: implement this function
+    for (size_t i = 0; i < globalThreads[0].size(); ++i) {
+        globalThreads[0][i]->requestStop();
+    }
+    for (size_t i = 0; i < globalStations[0].size(); ++i) {
+        globalStations[0][i]->ending();
+    }
 }
 
 
