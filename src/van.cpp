@@ -9,8 +9,8 @@
 #include <cstddef>
 #include <cstdlib>
 #include <ctime>
-#include <vector>
 #include <pcosynchro/pcothread.h>
+#include <vector>
 
 BikingInterface *Van::binkingInterface = nullptr;
 std::array<BikeStation *, NB_SITES_TOTAL> Van::stations{};
@@ -78,11 +78,11 @@ void Van::balanceSite(unsigned int _site) {
   size_t nbBikesAtSite = stations[_site]->nbBikes();
   // Nb bikes in Van (a in the formula)
   size_t nbBikesInVan = cargo.size();
-  std::srand(time(nullptr));
 
   if (nbBikesAtSite > (BORNES - 2)) {
     // Load min(Vi − (B − 2), 4 − a) bikes in the van
-    int c = std::min((nbBikesAtSite - (BORNES - 2)), (4 - nbBikesInVan));
+    int c =
+        std::min((nbBikesAtSite - (BORNES - 2)), (VAN_CAPACITY - nbBikesInVan));
     std::vector<Bike *> loadedBikes = stations[DEPOT_ID]->getBikes(c);
 
     this->cargo.insert(cargo.end(), loadedBikes.begin(), loadedBikes.end());
@@ -106,12 +106,9 @@ void Van::balanceSite(unsigned int _site) {
     // Drop random type of bike until the number of bike to drop is reached or
     // van is empty
     while ((nbBikesDropped < c) && (cargo.size() > 0)) {
-      // Choose random bike type
-      int t = rand() % Bike::nbBikeTypes;
-      temp_bike = takeBikeFromCargo(t);
-      stations[_site]->putBike(temp_bike);
+      stations[_site]->putBike(cargo.back());
+      cargo.pop_back();
       ++nbBikesDropped;
-      assert(temp_bike != nullptr);
     }
   }
   if (binkingInterface) {
@@ -128,9 +125,11 @@ void Van::returnToDepot() {
   // TODO: implement this method. If the van carries bikes, then leave them
 
   // Drop all bikes to DEPOT
-  stations[DEPOT_ID]->addBikes({cargo.begin(), cargo.end()});
-  // Empty van
-  cargo.clear();
+  if (cargo.size()) {
+    stations[DEPOT_ID]->addBikes({cargo.begin(), cargo.end()});
+    // Empty van
+    cargo.clear();
+  }
   if (binkingInterface) {
     binkingInterface->setBikes(DEPOT_ID, stations[DEPOT_ID]->nbBikes());
   }

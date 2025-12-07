@@ -28,9 +28,9 @@ C'est dans ces fichiers que l'on va gérer les stocks des vélos avec des montie
 
 **Méthodes**
 
-Pour garantir un ordre de passage chez les personnes qui viennet déposer et prendre des vélos, nous utilisons un système de tickets. À chaque nouvel arrivé d'une personne, un ticket avec un numéro unique discret est généré permettant de savoir dans quel ordre les personnes sont arrivées et ainsi donner une priorité aux personnes ayant reçu leur numéro avant d'autres. Cela ressemble aux système de tickets d'ordre lors d'une command faites dans un fast-food par exemple.
+Pour garantir un ordre de passage chez les personnes qui viennent déposer et prendre des vélos, nous utilisons un système de tickets. À chaque nouvel arrivé d'une personne, un ticket avec un numéro unique discret est généré permettant de savoir dans quel ordre les personnes sont arrivées et ainsi donner une priorité aux personnes ayant reçu leur numéro avant d'autres. Cela ressemble aux système de tickets d'ordre lors d'une command faites dans un fast-food par exemple.
 
-Pour plus d'informations sur les méthodes qui suivent, veuillez-vous référer aux commentaires dans le fichier correspondant `bikestations.h` ou `bikestations.cpp`.
+Pour plus d'informations sur les méthodes qui suivent, référez vous aux commentaires dans le fichier correspondant `bikestations.h` ou `bikestations.cpp`.
 
 Lorsque `ending()` est appelé, tous les threads en attentes sont réveillés et pourront sortir de leur fonction grâce à une condition qui vérifie si cette fonction a été appelée.
 

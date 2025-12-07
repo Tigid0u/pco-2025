@@ -1,5 +1,6 @@
 #include "person.h"
 #include "bike.h"
+#include <pcosynchro/pcothread.h>
 #include <random>
 
 BikingInterface *Person::binkingInterface = nullptr;
@@ -28,7 +29,7 @@ void Person::run() {
   // TODO: implement this method
   unsigned int otherSite;
   Bike *bike = nullptr;
-  while (true) {
+  while (!PcoThread::thisThread()->stopRequested()) {
     // Take bike from current site (might have to wait)
     bike = this->takeBikeFromSite(this->currentSite);
 
