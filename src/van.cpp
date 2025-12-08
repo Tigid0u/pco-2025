@@ -21,9 +21,17 @@ void Van::run() {
   while (!PcoThread::thisThread()->stopRequested() /*TODO: clean stop*/) {
     loadAtDepot();
     for (unsigned int s = 0; s < NBSITES; ++s) {
+      // Every iteration we must check if the van has to stop otherwise it will
+      // by going through every site before stopping
+      if (PcoThread::thisThread()->stopRequested())
+        break;
       driveTo(s);
       balanceSite(s);
     }
+    // Same as before, before going to depot we need to check if the van has to
+    // stop.
+    if (PcoThread::thisThread()->stopRequested())
+      break;
     returnToDepot();
   }
   log("Van s'arrête proprement");
@@ -62,8 +70,8 @@ void Van::loadAtDepot() {
   // TODO: implement this method. If possible, load at least 2 bikes
 
   // Get 0, 1 or 2 bikes from DEPOT
-  std::vector<Bike *> loadedBikes = stations[DEPOT_ID]->getBikes(
-      std::min((size_t)2, stations[DEPOT_ID]->nbBikes()));
+  int nbBikesToTake = std::min((size_t)2, stations[DEPOT_ID]->nbBikes());
+  std::vector<Bike *> loadedBikes = stations[DEPOT_ID]->getBikes(nbBikesToTake);
 
   // Put bikes in the van
   this->cargo.insert(cargo.end(), loadedBikes.begin(), loadedBikes.end());
@@ -83,10 +91,10 @@ void Van::balanceSite(unsigned int _site) {
     // Load min(Vi − (B − 2), 4 − a) bikes in the van
     int c =
         std::min((nbBikesAtSite - (BORNES - 2)), (VAN_CAPACITY - nbBikesInVan));
-    std::vector<Bike *> loadedBikes = stations[DEPOT_ID]->getBikes(c);
+    std::vector<Bike *> loadedBikes = stations[_site]->getBikes(c);
 
     this->cargo.insert(cargo.end(), loadedBikes.begin(), loadedBikes.end());
-  } else if (nbBikesAtSite <= (BORNES - 2)) {
+  } else {
     // Amount of bikes to drop at site
     int c = std::min(((BORNES - 2) - nbBikesAtSite), nbBikesInVan);
     int nbBikesDropped = 0;
@@ -113,20 +121,17 @@ void Van::balanceSite(unsigned int _site) {
   }
   if (binkingInterface) {
     binkingInterface->setBikes(
-        DEPOT_ID, stations[DEPOT_ID]->nbBikes()); // Keep somewhere for GUI
+        _site, stations[_site]->nbBikes()); // Keep somewhere for GUI
   }
 }
 
 void Van::returnToDepot() {
   driveTo(DEPOT_ID);
-
-  size_t cargoCount = cargo.size();
-
   // TODO: implement this method. If the van carries bikes, then leave them
 
   // Drop all bikes to DEPOT
-  if (cargo.size()) {
-    stations[DEPOT_ID]->addBikes({cargo.begin(), cargo.end()});
+  if (cargo.size() > 0) {
+    stations[DEPOT_ID]->addBikes(cargo);
     // Empty van
     cargo.clear();
   }

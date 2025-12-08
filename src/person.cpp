@@ -36,8 +36,17 @@ void Person::run() {
     // Choose a site to go to
     otherSite = chooseOtherSite(this->currentSite);
 
+    // Check if person has to stop before going to another site
+    if (PcoThread::thisThread()->stopRequested())
+      break;
+
     // Bike to this other site (sets the current site to otherSite)
     this->bikeTo(otherSite, bike);
+
+    // Check if person has to stop before giving back the bike (as it might be
+    // blocking)
+    if (PcoThread::thisThread()->stopRequested())
+      break;
 
     // Deposit the bike to the new site (might have to wait if site is full)
     this->depositBikeAtSite(this->currentSite, bike);
@@ -45,9 +54,15 @@ void Person::run() {
     // Choose another site to walk to
     otherSite = chooseOtherSite(this->currentSite);
 
+    // Check if person has to stop before going to another site (as it might be
+    // blocking)
+    if (PcoThread::thisThread()->stopRequested())
+      break;
+
     // Walk to the other site (sets currentSite to otherSite)
     this->walkTo(otherSite);
   }
+  log(QString("Person %1, s'arrête proprement").arg(id));
 }
 
 Bike *Person::takeBikeFromSite(unsigned int _site) {
