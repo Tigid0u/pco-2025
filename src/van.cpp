@@ -87,14 +87,14 @@ void Van::balanceSite(unsigned int _site) {
   // Nb bikes in Van (a in the formula)
   size_t nbBikesInVan = cargo.size();
 
-  if (nbBikesAtSite >= (BORNES - 2)) {
+  if (nbBikesAtSite > (BORNES - 2)) {
     // Load min(Vi − (B − 2), 4 − a) bikes in the van
     int c =
         std::min((nbBikesAtSite - (BORNES - 2)), (VAN_CAPACITY - nbBikesInVan));
     std::vector<Bike *> loadedBikes = stations[_site]->getBikes(c);
 
     this->cargo.insert(cargo.end(), loadedBikes.begin(), loadedBikes.end());
-  } else {
+  } else if (nbBikesAtSite < (BORNES - 2)) {
     // Amount of bikes to drop at site
     int c = std::min(((BORNES - 2) - nbBikesAtSite), nbBikesInVan);
     int nbBikesDropped = 0;

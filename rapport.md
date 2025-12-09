@@ -66,7 +66,7 @@ L'algorithme d'équilibrage est divisé en 2 parties principales:
 
 Et donc selon l'énoncé il ne se passe rien lorsque le nombre de vélos au site `i` est égal au nombre de bornes par site - 2.
 
-Après discussion avec l'assistant, nous avons décidé d'implémenter l'équilibrage en traitant le cas où le nombre de vélos au site `i` est égal au nombre de bornes par site - 2 comme le cas où le nombre de vélos au site `i` est plus grand que le nombre de bornes par site - 2, c-à-d que le van reprend des vélos du site `i` pour les remettre dans le van et les répartir dans les autres sites.
+Pour être accordé avec l'énoncé, notre code n'effectue donc rien lorsque le nombre de vélos au site `i` est égal au nombre de bornes par site - 2. Cependant, la conséquence de ce choix est que lorsque chaque site a exactement le nombre de bornes par site - 2 vélos, le van ne fait plus rien. Et donc les personnes en attente d'un certain type de vélo peuvent rester bloquées indéfiniment si le site où elles se trouvent n'a pas le type de vélo qu'elles souhaitent. Ce qui finit par bloquer toute la simulation au bout d'un certain temps.
 
 Lors de l'équilibrage, une fois que le bon nombre de chaque type de vélo a été déposé dans le site `i`, on complète avec un type de vélo "aléatoire". Pour ce faire on prend simplement le dernier vélo dans le `vector cargo` ce qui revient au même que de prendre un vélo "aléatoire" puisque les vélos dans le `vector cargo` n'ont pas d'ordre particulier.
 
