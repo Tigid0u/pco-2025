@@ -108,3 +108,31 @@ Le van va prendre le min(Vi − (B − 2), 4 − a) de vélo sur le site sur leq
 Le van se balade entre les sites sans prendre ou déposer de vélos.
 
 ### Test Person
+### Person
+
+#### Comportement de base
+
+Le comportement d'une personne n'a pas de edge case particulier. Pour vérifier le comportement de base d'une personne il suffit donc de vérifier qu'elle:
+
+- Prend un vélo de son site de départ
+- Choisi un site aléatoire différent de son site actuel
+- Se rend au site choisi à vélo
+- Dépose son vélo sur le site
+- Choisi un nouveau site aléatoire différent de son site actuel
+- S'y rend à pied
+- Répète le cycle jusqu'à la fin de la simulation
+
+#### Arret de la personne
+
+Lorsque la simulation doit se terminer, on vérifie que chaque personne termine son action en cours avant de s'arrêter complètement. L'action en cours peut être:
+
+- Déposer un vélo
+- Prendre un vélo
+- Voyage à pied
+- Voyage à vélo
+
+### BikeStation
+
+Il est difficile de tester les différentes fonctionnalités d'une station de vélo de manière isolée. Cependant, nous avons pu vérifier que les vélos étaient bien déposés et pris dans les stations en observant le comportement des personnes dans la simulation globale.
+
+Pour tester `BikeStation` de manière plus isolée, nous aurions pu écrire des tests unitaires pour chaque méthode de la classe. Cependant, cela n'a pas été fait dans le cadre de ce laboratoire par soucis de temps.
