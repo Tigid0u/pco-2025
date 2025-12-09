@@ -90,7 +90,7 @@ Les tests sont fait visuellement grâce à l'application.
 
 En notant par D le nombre de vélos au niveau du dépôt et par Vi le nombre de vélos au site i. Le nombre de bornes par site, B ≥ 4.
 
-### Test Van
+### Van
 
 En notant par a le nombre de vélos dans la camionnette, elle contiendra toujours le min(2, D).
 
@@ -107,7 +107,6 @@ Le van va prendre le min(Vi − (B − 2), 4 − a) de vélo sur le site sur leq
 
 Le van se balade entre les sites sans prendre ou déposer de vélos.
 
-### Test Person
 ### Person
 
 #### Comportement de base
