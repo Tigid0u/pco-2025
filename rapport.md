@@ -84,6 +84,10 @@ Pas de méthodes supplémentaires ont été ajoutées cependant voyons quelques 
 
 Idem que pour le van, pour que les personnes s'arrêtent en terminant leur action en cours mais sans effectuer toute leur boucle de vie il faut vérifier la condition d'arrêt `PcoThread::thisThread()->stopRequested()` avant chaque action. C'est pour cela que la vérification de cette condition est faite à plusieurs reprises dans la boucle de la méthode `run()`.
 
+### `Arrêt de la simulation dans le main.cpp`
+
+Nous avons une fonction `stopSimulation()` qui va être appelée lorsque le bouton "stop simulation" est pressé dans le GUI de l'application. Elle va tout simplement `requestStop()` sur tous les threads utilisé dans la simulation et appelé la méthode `ending()` de chaque bikestation pour les terminer proprement.
+
 ## Tests effectués
 
 Les tests sont fait visuellement grâce à l'application.

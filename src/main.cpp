@@ -28,10 +28,10 @@ std::vector<std::unique_ptr<PcoThread>>* globalThreads = nullptr;
 void stopSimulation() {
     // TODO: implement this function
     for (size_t i = 0; i < globalThreads[0].size(); ++i) {
-        globalThreads[0][i]->requestStop();
+        globalThreads->at(i)->requestStop();
     }
     for (size_t i = 0; i < globalStations[0].size(); ++i) {
-        globalStations[0][i]->ending();
+        globalStations->at(i)->ending();
     }
 }
 
