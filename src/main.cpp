@@ -2,6 +2,7 @@
   \file main.cpp
   \author Yann Thoma
   \date 05.05.2011
+  \modified by: Alberto de Sousa Lopes, Nolan Evard
 
   Ce fichier propose un squelette pour l'application de gestion des vélos.
   Il est évident qu'il doit être grandement modifié pour respecter la donnée,

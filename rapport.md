@@ -86,4 +86,25 @@ Idem que pour le van, pour que les personnes s'arrêtent en terminant leur actio
 
 ## Tests effectués
 
-Les tests sont importants, ne les négligez pas. Le but d'un test n'est pas simplement de valider votre code dans un cas simple et de s'arrêter là. Il ne s'agit pas non plus de faire tourner votre programme de plus en plus longtemps. Réfléchissez aux moments potentiellement critiques de l'exécution du programme et cherchez à le faire planter ! C'est également ce que nous ferons lors de la correction. :)
+Les tests sont fait visuellement grâce à l'application.
+
+En notant par D le nombre de vélos au niveau du dépôt et par Vi le nombre de vélos au site i. Le nombre de bornes par site, B ≥ 4.
+
+### Test Van
+
+En notant par a le nombre de vélos dans la camionnette, elle contiendra toujours le min(2, D).
+
+#### Site avec moins de B - 2 vélos
+
+Le van passant sur un site ayant moins de B - 2 vélos, va déposer le min((B − 2) − Vi
+, a) vélos en ne déséquilibrant pas le nombre de type de vélos sur le site. Il pose un type de vélo manquant uniquement s'il l'a avec lui.
+
+#### Site avec plus de B - 2 vélos
+
+Le van va prendre le min(Vi − (B − 2), 4 − a) de vélo sur le site sur lequel il passe et les mettre dans la camionnette.
+
+#### Site avec exactement B - 2 vélos
+
+Le van se balade entre les sites sans prendre ou déposer de vélos.
+
+### Test Person
