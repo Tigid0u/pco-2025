@@ -6,9 +6,11 @@
 #include <pcosynchro/pcomutex.h>
 #include <pcosynchro/pcosemaphore.h>
 #include <pcosynchro/pcothread.h>
+#include <vector>
 
 #include "abstractmatrixmultiplier.h"
 #include "matrix.h"
+#include "simplematrixmultiplier.h"
 
 ///
 /// A class that holds the necessary parameters for a thread to do a job.
@@ -20,6 +22,7 @@ public:
   SquareMatrix<T> *C;
 
   /* Maybe some parameters */
+  PcoSemaphore *computeSync;
 };
 
 /// As a suggestion, a buffer class that could be used to communicate between
@@ -42,7 +45,7 @@ public:
   ///
   void sendJob(ComputeParameters<T> params) {
     monitorIn();
-    this->jobs.push_back(params);
+    this->jobs.push(params);
     signal(waitNotEmpty);
     monitorOut();
   }
@@ -53,10 +56,21 @@ public:
   /// parameters to execute a job
   /// \return true if a job is available, false otherwise
   ///
-  bool getJob(ComputeParameters<T> &parameters) { return false; }
+  bool getJob(ComputeParameters<T> &parameters) {
+    monitorIn();
+    if (jobs.size() == 0) {
+      wait(waitNotEmpty);
+    }
+    // Retrieve the job at the output of the queue
+    parameters = jobs.front();
+
+    // Remove the given job from the queue
+    jobs.pop();
+    monitorOut();
+    return true;
+  }
 
   /* Maybe more methods */
-  // TODO: Add thread task
 };
 
 ///
@@ -114,11 +128,89 @@ public:
   void multiply(const SquareMatrix<T> &A, const SquareMatrix<T> &B,
                 SquareMatrix<T> &C, int nbBlocksPerRow) {
     // TODO : Get rid of the next lines and do something meaningful
+    PcoSemaphore waitJobsFinished(0);
+
+    // Decompose A and B matrices into smaller matrices
+    SquareMatrix<SquareMatrix<T>> AA, BB;
+    decomposeMatrix(A, AA, nbBlocksPerRow);
+    decomposeMatrix(B, BB, nbBlocksPerRow);
+
+    for (int i = 0; i < nbBlocksPerRow; i++) {
+      for (int j = 0; j < nbBlocksPerRow; j++) {
+        std::vector<SquareMatrix<T>> jobsResults(nbBlocksPerRow);
+        // Sends the jobs required to compute A_ik x B_kj
+        for (int k = 0; k < nbBlocksPerRow; k++) {
+          this->buf.sendJob({&AA.element(k, j), &BB.element(i, k),
+                             &jobsResults[k], &waitJobsFinished});
+        }
+        // Wait for all the jobs to complete
+        for (int l = 0; l < nbBlocksPerRow; ++l) {
+          waitJobsFinished.acquire();
+        }
+        // Add all resulting jobs matrices together
+        SquareMatrix<T> res(nbBlocksPerRow);
+        sumMatrices(jobsResults, res);
+
+        // Set element value in resulting matrix
+        for (int x = 0; x < nbBlocksPerRow; ++x) {
+          for (int y = 0; y < nbBlocksPerRow; ++y) {
+            C.setElement(i * nbBlocksPerRow * nbBlocksPerRow + x,
+                         j * nbBlocksPerRow * nbBlocksPerRow + y,
+                         res.element(x, y));
+          }
+        }
+        // TODO: Fix matrix declarations to include dimensions via constructor
+        // TODO: Test algorithm, not tested yet ! I don't think it compiles for
+        // now.
+      }
+    }
+  }
+
+  void threadTask() {
+    SimpleMatrixMultiplier<T> smm;
+    ComputeParameters<T> cp;
+
+    while (!PcoThread::thisThread()->stopRequested()) {
+      // Get a job from the buffer, this might be blocking if there's no job
+      // available.
+      this->buf.getJob(cp);
+
+      // Calculate the matrix multiplitcation
+      smm.multiply(cp.A, cp.B, cp.C);
+
+      cp.computeSync->release();
+    }
   }
 
 protected:
   int nbThreads;
   int nbBlocksPerRow;
+  Buffer<T> buf;
+
+  // Divide a matrix in nbBlocksPerRow
+  void decomposeMatrix(const SquareMatrix<T> &m,
+                       SquareMatrix<SquareMatrix<T>> &res, int nbBlocksPerRow) {
+    for (int i = 0; i < m.size(); ++i) {
+      for (int j = 0; j < m.size(); ++j) {
+        res.element(i / nbBlocksPerRow, j / nbBlocksPerRow)
+            .setElement(i / nbBlocksPerRow, j / nbBlocksPerRow,
+                        m.element(i, j));
+      }
+    }
+  }
+  // Add a vector of matrices into one matrix
+  void sumMatrices(const std::vector<SquareMatrix<T>> &matrices,
+                   SquareMatrix<T> &res) {
+    for (int i = 0; i < res.size(); ++i) {
+      for (int j = 0; j < res.size(); ++j) {
+        T result = 0.0;
+        for (int k = 0; k < matrices.size(); ++k) {
+          result += matrices[k].element(i, j);
+        }
+        res.setElement(i, j, result);
+      }
+    }
+  }
 };
 
 #endif // THREADEDMATRIXMULTIPLIER_H
