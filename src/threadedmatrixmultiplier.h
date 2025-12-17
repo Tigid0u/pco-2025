@@ -1,7 +1,15 @@
+/**
+ * @brief Muli-threaded matrix multiplier implementation
+ *
+ * @author Nolan Evard
+ * @author Alberto De Sousa Lopes
+ *
+ * @version 1.0
+ **/
+
 #ifndef THREADEDMATRIXMULTIPLIER_H
 #define THREADEDMATRIXMULTIPLIER_H
 
-#include <algorithm>
 #include <memory>
 #include <pcosynchro/pcoconditionvariable.h>
 #include <pcosynchro/pcohoaremonitor.h>
@@ -27,12 +35,13 @@ using MatrixOfMatrices = std::vector<std::vector<SquareMatrix<T>>>;
 ///
 template <class T> class ComputeParameters {
 public:
-  const SquareMatrix<T> *A;
-  const SquareMatrix<T> *B;
+  std::vector<SquareMatrix<T> *> A;
+  std::vector<SquareMatrix<T> *> B;
   SquareMatrix<T> *C;
 
   /* Maybe some parameters */
   PcoSemaphore *computeSync;
+  int blockSize;
 };
 
 /// As a suggestion, a buffer class that could be used to communicate between
@@ -82,7 +91,11 @@ public:
       --nbWaiting;
     }
     // Retrieve the job at the output of the queue
-    parameters = jobs.front();
+    parameters.A = jobs.front().A;
+    parameters.B = jobs.front().B;
+    parameters.C = jobs.front().C;
+    parameters.computeSync = jobs.front().computeSync;
+    parameters.blockSize = jobs.front().blockSize;
 
     // Remove the given job from the queue
     jobs.pop();
@@ -123,8 +136,9 @@ public:
       : nbThreads(nbThreads), nbBlocksPerRow(nbBlocksPerRow) {
     // TODO
     for (int i = 0; i < nbThreads; ++i) {
+      // Repris du labo 5
       this->threads.emplace_back(std::make_unique<PcoThread>(
-          &ThreadedMatrixMultiplier<T>::threadTask));
+          &ThreadedMatrixMultiplier<T>::threadTask, this));
     }
   }
 
@@ -185,38 +199,50 @@ public:
     decomposeMatrix(A, AA, blockSize);
     decomposeMatrix(B, BB, blockSize);
 
+    // Matrix that will collect the results of each block multiplication
+    std::vector<std::vector<SquareMatrix<T>>> CC(
+        nbBlocksPerRow, std::vector<SquareMatrix<T>>(
+                            nbBlocksPerRow, SquareMatrix<T>(blockSize)));
+
     for (int i = 0; i < nbBlocksPerRow; i++) {
       for (int j = 0; j < nbBlocksPerRow; j++) {
-        std::vector<SquareMatrix<T>> jobsResults(nbBlocksPerRow,
-                                                 SquareMatrix<T>(blockSize));
-        // Sends the jobs required to compute A_ik x B_kj
-        for (int k = 0; k < nbBlocksPerRow; k++) {
-          this->buf.sendJob(ComputeParameters<T>{
-              &AA[k][j], &BB[i][k], &jobsResults[k], &waitJobsFinished});
-        }
-        // Wait for all the jobs to complete
-        for (int l = 0; l < nbBlocksPerRow; ++l) {
-          waitJobsFinished.acquire();
-        }
-        // Add all resulting jobs matrices together
-        SquareMatrix<T> res(blockSize);
-        sumMatrices(jobsResults, res);
+        // Prepare the compute parameters for the job
+        ComputeParameters<T> cp;
+        cp.C = &CC[i][j];
+        cp.computeSync = &waitJobsFinished;
+        cp.blockSize = blockSize;
 
-        // Set element value in resulting matrix
-        for (int x = 0; x < blockSize; ++x) {
-          for (int y = 0; y < blockSize; ++y) {
-            C.setElement(i * blockSize + x, j * blockSize + y,
-                         res.element(x, y));
-          }
+        // In the matrix element(x,y), x is the column and y is the row but in
+        // the decomposition we did, the first index is the row and the second
+        // is the column. We need to swap them when creating the job.
+        for (int k = 0; k < nbBlocksPerRow; k++) {
+          cp.A.push_back(&AA[k][j]);
+          cp.B.push_back(&BB[i][k]);
         }
-        // TODO: Fix matrix declarations to include dimensions via constructor
-        // TODO: Test algorithm, not tested yet ! I don't think it compiles for
-        // now.
+
+        buf.sendJob(cp);
+      }
+    }
+
+    // Wait for all jobs to be finished
+    for (int i = 0; i < nbBlocksPerRow * nbBlocksPerRow; ++i) {
+      waitJobsFinished.acquire();
+    }
+
+    // Recompose the C matrix from the CC blocks
+    for (int i = 0; i < C.size(); ++i) {
+      for (int j = 0; j < C.size(); ++j) {
+        C.setElement(i, j,
+                     CC[i / blockSize][j / blockSize].element(i % blockSize,
+                                                              j % blockSize));
       }
     }
   }
 
-  static void threadTask() {
+  /**
+   * @brief The task executed by each thread / worker
+   **/
+  void threadTask() {
     SimpleMatrixMultiplier<T> smm;
     ComputeParameters<T> cp;
 
@@ -224,12 +250,17 @@ public:
       // Get a job from the buffer, this might be blocking if there's no job
       // available. If it returns false it means the buffer had to free the
       // thread and the compute parameters state is undefined.
-      if (!ThreadedMatrixMultiplier<T>::buf.getJob(cp)) {
+      if (!this->buf.getJob(cp)) {
         return;
       }
 
+      SquareMatrix<T> temp(cp.blockSize);
+
       // Calculate the matrix multiplitcation
-      smm.multiply(*(cp.A), *(cp.B), *(cp.C));
+      for (size_t k = 0; k < cp.A.size(); ++k) {
+        smm.multiply(*cp.A[k], *cp.B[k], temp);
+        sumMatrices(*cp.C, temp);
+      }
 
       cp.computeSync->release();
     }
@@ -238,11 +269,16 @@ public:
 protected:
   int nbThreads;
   int nbBlocksPerRow;
-  inline static Buffer<T> buf{};
-  // Rerpris du labo 5
+  Buffer<T> buf;
+  // Repris du labo 5
   std::vector<std::unique_ptr<PcoThread>> threads;
 
-  // Divide a matrix in nbBlocksPerRow
+  /**
+   * @brief Decomposes a matrix into smaller block matrices
+   *
+   * @param m The matrix to decompose
+   * @param res The resulting matrix of matrices
+   **/
   void decomposeMatrix(const SquareMatrix<T> &m, MatrixOfMatrices<T> &res,
                        int blockSize) {
     for (int i = 0; i < m.size(); ++i) {
@@ -252,16 +288,15 @@ protected:
       }
     }
   }
-  // Add a vector of matrices into one matrix
-  void sumMatrices(const std::vector<SquareMatrix<T>> &matrices,
-                   SquareMatrix<T> &res) {
+  /**
+   * @brief Sums two matrices and stores the result in the first matrix
+   * @param res The matrix to store the result
+   * @param A The matrix to add
+   **/
+  static void sumMatrices(SquareMatrix<T> &res, const SquareMatrix<T> &A) {
     for (int i = 0; i < res.size(); ++i) {
       for (int j = 0; j < res.size(); ++j) {
-        T result = 0.0;
-        for (int k = 0; k < matrices.size(); ++k) {
-          result += matrices[k].element(i, j);
-        }
-        res.setElement(i, j, result);
+        res.setElement(i, j, res.element(i, j) + A.element(i, j));
       }
     }
   }
