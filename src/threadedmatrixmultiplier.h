@@ -1,6 +1,8 @@
 #ifndef THREADEDMATRIXMULTIPLIER_H
 #define THREADEDMATRIXMULTIPLIER_H
 
+#include <algorithm>
+#include <memory>
 #include <pcosynchro/pcoconditionvariable.h>
 #include <pcosynchro/pcohoaremonitor.h>
 #include <pcosynchro/pcomutex.h>
@@ -11,6 +13,14 @@
 #include "abstractmatrixmultiplier.h"
 #include "matrix.h"
 #include "simplematrixmultiplier.h"
+
+// Type alias for the matrix of matrices. This is required because SquareMatrix
+// class only returns elements by copy of the value. This implies that
+// SquareMatrix<SquareMatrix<T>> cannot be used to store a matrix of matrices.
+
+// Source: https://stackoverflow.com/a/3591068
+template <typename T>
+using MatrixOfMatrices = std::vector<std::vector<SquareMatrix<T>>>;
 
 ///
 /// A class that holds the necessary parameters for a thread to do a job.
@@ -37,6 +47,8 @@ public:
   /* Maybe some parameters */
   std::queue<ComputeParameters<T>> jobs;
   Condition waitNotEmpty;
+  int nbWaiting = 0;
+  bool stop = false;
 
   ///
   /// \brief Sends a job to the buffer
@@ -58,8 +70,16 @@ public:
   ///
   bool getJob(ComputeParameters<T> &parameters) {
     monitorIn();
+
+    // Check for stop requested
     if (jobs.size() == 0) {
+      ++nbWaiting;
       wait(waitNotEmpty);
+      if (stop) {
+        monitorOut();
+        return false;
+      }
+      --nbWaiting;
     }
     // Retrieve the job at the output of the queue
     parameters = jobs.front();
@@ -71,6 +91,16 @@ public:
   }
 
   /* Maybe more methods */
+
+  // Release all waiting threads in case a stop is requested
+  void requestStop() {
+    monitorIn();
+    stop = true;
+    for (int i = 0; i < nbWaiting; ++i) {
+      signal(waitNotEmpty);
+    }
+    monitorOut();
+  }
 };
 
 ///
@@ -92,6 +122,10 @@ public:
   ThreadedMatrixMultiplier(int nbThreads, int nbBlocksPerRow = 0)
       : nbThreads(nbThreads), nbBlocksPerRow(nbBlocksPerRow) {
     // TODO
+    for (int i = 0; i < nbThreads; ++i) {
+      this->threads.emplace_back(std::make_unique<PcoThread>(
+          &ThreadedMatrixMultiplier<T>::threadTask));
+    }
   }
 
   ///
@@ -101,6 +135,16 @@ public:
   ///
   ~ThreadedMatrixMultiplier() {
     // TODO
+    for (int i = 0; i < nbThreads; ++i) {
+      this->threads[i]->requestStop();
+    }
+
+    // Request the buffer to release all stuck threads
+    this->buf.requestStop();
+
+    for (int i = 0; i < nbThreads; ++i) {
+      this->threads[i]->join();
+    }
   }
 
   ///
@@ -129,33 +173,39 @@ public:
                 SquareMatrix<T> &C, int nbBlocksPerRow) {
     // TODO : Get rid of the next lines and do something meaningful
     PcoSemaphore waitJobsFinished(0);
+    int blockSize = C.size() / nbBlocksPerRow;
 
     // Decompose A and B matrices into smaller matrices
-    SquareMatrix<SquareMatrix<T>> AA, BB;
-    decomposeMatrix(A, AA, nbBlocksPerRow);
-    decomposeMatrix(B, BB, nbBlocksPerRow);
+    MatrixOfMatrices<T> AA(nbBlocksPerRow,
+                           std::vector<SquareMatrix<T>>(
+                               nbBlocksPerRow, SquareMatrix<T>(blockSize)));
+    MatrixOfMatrices<T> BB(nbBlocksPerRow,
+                           std::vector<SquareMatrix<T>>(
+                               nbBlocksPerRow, SquareMatrix<T>(blockSize)));
+    decomposeMatrix(A, AA, blockSize);
+    decomposeMatrix(B, BB, blockSize);
 
     for (int i = 0; i < nbBlocksPerRow; i++) {
       for (int j = 0; j < nbBlocksPerRow; j++) {
-        std::vector<SquareMatrix<T>> jobsResults(nbBlocksPerRow);
+        std::vector<SquareMatrix<T>> jobsResults(nbBlocksPerRow,
+                                                 SquareMatrix<T>(blockSize));
         // Sends the jobs required to compute A_ik x B_kj
         for (int k = 0; k < nbBlocksPerRow; k++) {
-          this->buf.sendJob({&AA.element(k, j), &BB.element(i, k),
-                             &jobsResults[k], &waitJobsFinished});
+          this->buf.sendJob(ComputeParameters<T>{
+              &AA[k][j], &BB[i][k], &jobsResults[k], &waitJobsFinished});
         }
         // Wait for all the jobs to complete
         for (int l = 0; l < nbBlocksPerRow; ++l) {
           waitJobsFinished.acquire();
         }
         // Add all resulting jobs matrices together
-        SquareMatrix<T> res(nbBlocksPerRow);
+        SquareMatrix<T> res(blockSize);
         sumMatrices(jobsResults, res);
 
         // Set element value in resulting matrix
-        for (int x = 0; x < nbBlocksPerRow; ++x) {
-          for (int y = 0; y < nbBlocksPerRow; ++y) {
-            C.setElement(i * nbBlocksPerRow * nbBlocksPerRow + x,
-                         j * nbBlocksPerRow * nbBlocksPerRow + y,
+        for (int x = 0; x < blockSize; ++x) {
+          for (int y = 0; y < blockSize; ++y) {
+            C.setElement(i * blockSize + x, j * blockSize + y,
                          res.element(x, y));
           }
         }
@@ -166,17 +216,20 @@ public:
     }
   }
 
-  void threadTask() {
+  static void threadTask() {
     SimpleMatrixMultiplier<T> smm;
     ComputeParameters<T> cp;
 
     while (!PcoThread::thisThread()->stopRequested()) {
       // Get a job from the buffer, this might be blocking if there's no job
-      // available.
-      this->buf.getJob(cp);
+      // available. If it returns false it means the buffer had to free the
+      // thread and the compute parameters state is undefined.
+      if (!ThreadedMatrixMultiplier<T>::buf.getJob(cp)) {
+        return;
+      }
 
       // Calculate the matrix multiplitcation
-      smm.multiply(cp.A, cp.B, cp.C);
+      smm.multiply(*(cp.A), *(cp.B), *(cp.C));
 
       cp.computeSync->release();
     }
@@ -185,16 +238,17 @@ public:
 protected:
   int nbThreads;
   int nbBlocksPerRow;
-  Buffer<T> buf;
+  inline static Buffer<T> buf{};
+  // Rerpris du labo 5
+  std::vector<std::unique_ptr<PcoThread>> threads;
 
   // Divide a matrix in nbBlocksPerRow
-  void decomposeMatrix(const SquareMatrix<T> &m,
-                       SquareMatrix<SquareMatrix<T>> &res, int nbBlocksPerRow) {
+  void decomposeMatrix(const SquareMatrix<T> &m, MatrixOfMatrices<T> &res,
+                       int blockSize) {
     for (int i = 0; i < m.size(); ++i) {
       for (int j = 0; j < m.size(); ++j) {
-        res.element(i / nbBlocksPerRow, j / nbBlocksPerRow)
-            .setElement(i / nbBlocksPerRow, j / nbBlocksPerRow,
-                        m.element(i, j));
+        res[i / blockSize][j / blockSize].setElement(
+            i % blockSize, j % blockSize, m.element(i, j));
       }
     }
   }
