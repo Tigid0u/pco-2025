@@ -77,7 +77,7 @@ Nous avons les attributs suivants dans computeParameters:
 
 Nous avons effectués / ajoutés les tests suivants en réutilisant la classe de tests fournies initialement:
 
-> **Note**: Les tests initialement présents ne seront pas mentionnés ici. Il est possible que certains d'entre eux ait été renommés pour mieux les différencier des des tests que nous avons rajoutés.
+> **Note**: Les tests initialement présents ne seront pas mentionnés ici. Il est possible que certains d'entre eux ait été renommés pour mieux les différencier des tests que nous avons rajoutés.
 
 - **Test avec des blocs de taille plus petite avec 4 threads**: Nous avons réduit la taille des blocs de 100 à 50 en augmentant le nombre de blocs par ligne / colonne. Ceci a pour effet de réduire la charge de travail pour chaque job et permet un gain d'environ 10%.
 - **Test simple avec 8 threads**: Nous avons modifié le nombre de threads pour effectuer les calculs à 8. On observe alors que le gain est plus élevé qu'avec 4 threads (~350%).
