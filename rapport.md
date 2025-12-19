@@ -13,9 +13,9 @@ Il s'agit, dans ce laboratoire, de réaliser une multiplication matricielle en u
 Pour répartir la charge entre les threads il y a deux possibilités:
 
 1. Toutes multiplication de deux matrices A et B constitue un job et est donc effectuée par un thread.
-2. Le calcule de chaque bloc dans la matrice résultante C est un job et est donc effectué par un thread.
+2. Le calcul de chaque bloc dans la matrice résultante C est un job et est donc effectué par un thread.
 
-Nous avions dans un premier temps choisi la première option mais nous lancions nbBlocksPerRow en parallèle et attendions que ces jobs soient terminés avant d'additionner les résultats dans la matrice C et de relancer de nouveau nbBlocksPerRow jobs. Cependant, cette approche ne permet pas de profiter pleinement du parallélisme.
+Nous avions dans un premier temps choisi la première option mais nous lancions nbBlocksPerRow jobs en parallèle et attendions que ces jobs soient terminés avant d'additionner les résultats dans la matrice C et de relancer de nouveau nbBlocksPerRow jobs. Cependant, cette approche ne permet pas de profiter pleinement du parallélisme.
 
 Pour y remédier, il faudrait lancer tous les jobs en parallèle et avoir un vecteur de sémaphores pour chaque bloc de la matrice C. Chaque job calculerait son bloc et signalerait le sémaphore correspondant. Cependant le thread principal devrait attendre que tous les sémaphores soient signalés avant de continuer, ce qui complique l'implémentation et n'est finalement pas plus optimal que la deuxième approche.
 
@@ -75,4 +75,14 @@ Nous avons les attributs suivants dans computeParameters:
 
 ## Tests effectués
 
-Les tests sont importants, ne les négligez pas. Le but d'un test n'est pas simplement de valider votre code dans un cas simple et de s'arrêter là. Il ne s'agit pas non plus de faire tourner votre programme de plus en plus longtemps. Réfléchissez aux moments potentiellement critiques de l'exécution du programme et cherchez à le faire planter ! C'est également ce que nous ferons lors de la correction. :)
+Nous avons effectués / ajoutés les tests suivants en réutilisant la classe de tests fournies initialement:
+
+> **Note**: Les tests initialement présents ne seront pas mentionnés ici. Il est possible que certains d'entre eux ait été renommés pour mieux les différencier des des tests que nous avons rajoutés.
+
+- **Test avec des blocs de taille plus petite avec 4 threads**: Nous avons réduit la taille des blocs de 100 à 50 en augmentant le nombre de blocs par ligne / colonne. Ceci a pour effet de réduire la charge de travail pour chaque job et permet un gain d'environ 10%.
+- **Test simple avec 8 threads**: Nous avons modifié le nombre de threads pour effectuer les calculs à 8. On observe alors que le gain est plus élevé qu'avec 4 threads (~350%).
+- **Test avec des blocs de taille plus petite avec 8 threads**: Comme pour le tests avec 4 threads, nous avons réduit la taille des blocs. Cependant avec plus de threads, cela semble avoir un impact "négatif" sur les performances. En effet le gain obtenu est plus faible qu'avec 8 threads sans modifier la taille des blocs (test précédent).
+- **Test simple avec 12 threads**: Nous avons augmenté le nombre de threads à 12. Malgré le fait que l'un de nos ordinateurs dispose de 16 coeurs, on obtient un gain inférieur qu'avec 8 threads (~250%).
+- **Tests avec 4 ré-entrances et 4 threads**: Nous avons modifié le nombre de threads qui appellent la fonction `mutliply` simultanément à 4. Ils partagent donc les 4 la même instances de `ThreadedMatrixMultiplier` et donc le même nombre de thread. On effectue donc 4 multiplication matricielles complète simultanément. Les gains ne sont donc pas significatifs et on observe même que les gains diminuent pour chaque ré-entrance.
+- **Test avec une taille de matrice nulle**: Nous avons modifié la taille des matrices à 0. Comme il n'est pas possible (et pas utile) de calculer une multiplication matricielle avec des matrices de taille nulle, ce test doit produire une `InvalidArgumentException`.
+- **Test avec un nombre de threads null**: Nous avons modifié le nombre de threads à 0. Ce tests doit également produire une `InvalidArgumentException`.
