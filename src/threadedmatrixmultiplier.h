@@ -132,9 +132,17 @@ public:
   ///
   /// The threads shall be started from the constructor
   ///
-  ThreadedMatrixMultiplier(int nbThreads, int nbBlocksPerRow = 0)
+  ThreadedMatrixMultiplier(int nbThreads, int nbBlocksPerRow = 1)
       : nbThreads(nbThreads), nbBlocksPerRow(nbBlocksPerRow) {
     // TODO
+
+    // Verify the validity of the parameters
+    if (nbBlocksPerRow <= 0) {
+      throw std::invalid_argument("nbBlocksPerRow must be greater than 0");
+    } else if (nbThreads <= 0) {
+      throw std::invalid_argument("nbThreads must be greater than 0");
+    }
+
     for (int i = 0; i < nbThreads; ++i) {
       // Repris du labo 5
       this->threads.emplace_back(std::make_unique<PcoThread>(
@@ -187,6 +195,20 @@ public:
                 SquareMatrix<T> &C, int nbBlocksPerRow) {
     // TODO : Get rid of the next lines and do something meaningful
     PcoSemaphore waitJobsFinished(0);
+
+    // Verify the validity of the parameters
+    if (nbBlocksPerRow <= 0) {
+      throw std::invalid_argument(
+          "[multiply] nbBlocksPerRow must be greater than 0");
+    } else if (A.size() == 0 || B.size() == 0 || C.size() == 0) {
+      throw std::invalid_argument("Matrices must be non-empty");
+    } else if (A.size() != B.size() || A.size() != C.size()) {
+      throw std::invalid_argument("Matrices must be of the same size");
+    } else if (A.size() % nbBlocksPerRow != 0) {
+      throw std::invalid_argument(
+          "nbBlocksPerRow must divide the size of the matrices");
+    }
+
     int blockSize = C.size() / nbBlocksPerRow;
 
     // Decompose A and B matrices into smaller matrices
@@ -263,6 +285,8 @@ public:
       }
 
       cp.computeSync->release();
+
+      this->buf.nbJobFinished++;
     }
   }
 
