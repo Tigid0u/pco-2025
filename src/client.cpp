@@ -28,16 +28,20 @@ void Client::run()
     while(_salon->isInService()) {
         if (_salon->accessSalon(_clientId)) {
             // Entered the salon
+            _interface->consoleAppendTextClient(_clientId, "Je rentre dans le salon");
 
+            _interface->consoleAppendTextClient(_clientId, "Je vais me faire couper les cheveux !");
             _salon->goForHairCut(_clientId);
+
+            _interface->consoleAppendTextClient(_clientId, "Je vais attendre que mes cheuveux repoussent !");
             _salon->waitingForHairToGrow(_clientId);
         } else {
             // Cannot enter the salon
+            _interface->consoleAppendTextClient(_clientId, "Je vais aller me promener !");
             _salon->walkAround(_clientId);
         }
     }
-    _salon->goHome(_clientId);
-
     _interface->consoleAppendTextClient(_clientId, "Le salon est fermé... Zut !");
+    _salon->goHome(_clientId);
 
 }
