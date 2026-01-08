@@ -24,5 +24,20 @@ Client::Client(GraphicSalonInterface *interface, std::shared_ptr<SalonClientInte
 void Client::run()
 {
     // TODO
+
+    while(_salon->isInService()) {
+        if (_salon->accessSalon(_clientId)) {
+            // Entered the salon
+
+            _salon->goForHairCut(_clientId);
+            _salon->waitingForHairToGrow(_clientId);
+        } else {
+            // Cannot enter the salon
+            _salon->walkAround(_clientId);
+        }
+    }
+    _salon->goHome(_clientId);
+
     _interface->consoleAppendTextClient(_clientId, "Le salon est fermé... Zut !");
+
 }
