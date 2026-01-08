@@ -22,3 +22,5 @@ install_manifest.txt
 *.tar.gz
 
 .cache/
+
+compile_commands.json
