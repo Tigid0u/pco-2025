@@ -21,5 +21,22 @@ Barber::Barber(GraphicSalonInterface *interface, std::shared_ptr<SalonBarberInte
 void Barber::run()
 {
     // TODO
+    while(_salon->isInService()) {
+        if (_salon->getNbClient() > 0) {
+            // Clients are waiting to get a haircut
+            _interface->consoleAppendTextBarber("Prochain client !");
+            _salon->pickNextClient();
+        } else {
+            // No clients
+            _interface->consoleAppendTextBarber("Petite pause rompish !");
+            _salon->goToSleep();
+        }
+        _interface->consoleAppendTextBarber("En attente du client sur la chaise.");
+        _salon->waitClientAtChair();
+
+        _interface->consoleAppendTextBarber("Embellit le client.");
+        _salon->beautifyClient();
+    }
+
     _interface->consoleAppendTextBarber("La journée est terminée, à demain !");
 }
