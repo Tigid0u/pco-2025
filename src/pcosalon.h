@@ -194,6 +194,8 @@ protected:
   bool isBarberSleeping = false;
 
   PcoSemaphore semWaitForClientAtChair{0};
+
+  bool closeBarberShop{false};
 };
 
 #endif // PCOSALON_H

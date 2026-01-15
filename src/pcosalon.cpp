@@ -108,10 +108,17 @@ void PcoSalon::beautifyClient() {
  *******************************************/
 bool PcoSalon::isInService() {
   // TODO
+    monitorIn();
+    bool isService = closeBarberShop;
+    monitorOut();
+    return isService;
 }
 
 void PcoSalon::endService() {
   // TODO
+  monitorIn();
+  closeBarberShop = true;
+  monitorOut();
 }
 
 /********************************************
