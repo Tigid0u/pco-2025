@@ -49,6 +49,9 @@ bool PcoSalon::accessSalon(unsigned clientId) {
 
 void PcoSalon::goForHairCut(unsigned clientId) {
   // TODO
+  animationClientSitOnWorkChair(clientId);
+  // Wait for the barber to be ready for the haircut
+  semWaitForClientAtChair.acquire();
 }
 
 void PcoSalon::waitingForHairToGrow(unsigned clientId) {
@@ -92,6 +95,7 @@ void PcoSalon::pickNextClient() {
 
 void PcoSalon::waitClientAtChair() {
   // TODO
+  semWaitForClientAtChair.release();
 }
 
 void PcoSalon::beautifyClient() {

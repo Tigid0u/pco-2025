@@ -13,6 +13,7 @@
 #include <pcosynchro/pcoconditionvariable.h>
 #include <pcosynchro/pcohoaremonitor.h>
 #include <pcosynchro/pcomanager.h>
+#include <pcosynchro/pcosemaphore.h>
 #include <vector>
 
 #include "salon.h"
@@ -191,6 +192,8 @@ protected:
   std::vector<unsigned> waitingChairs;
 
   bool isBarberSleeping = false;
+
+  PcoSemaphore semWaitForClientAtChair{0};
 };
 
 #endif // PCOSALON_H
