@@ -25,7 +25,7 @@ PcoSalon::PcoSalon(GraphicSalonInterface *interface, unsigned int capacity)
 bool PcoSalon::accessSalon(unsigned clientId) {
   // TODO
   monitorIn();
-  if (nbClientsInWaitingChairs < capacity) {
+  if (nbClientsInWaitingChairs < capacity || !closeBarberShop) {
     animationClientAccessEntrance(clientId);
     ++nbClientsInWaitingChairs;
     waitingChairs[nextAvailableChair] = clientId;
@@ -123,10 +123,10 @@ void PcoSalon::beautifyClient() {
  *******************************************/
 bool PcoSalon::isInService() {
   // TODO
-    monitorIn();
-    bool isService = closeBarberShop;
-    monitorOut();
-    return isService;
+  monitorIn();
+  bool isService = closeBarberShop;
+  monitorOut();
+  return !isService;
 }
 
 void PcoSalon::endService() {
