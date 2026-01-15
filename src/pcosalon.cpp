@@ -25,7 +25,7 @@ PcoSalon::PcoSalon(GraphicSalonInterface *interface, unsigned int capacity)
 bool PcoSalon::accessSalon(unsigned clientId) {
   // TODO
   monitorIn();
-  if (nbClientsInWaitingChairs < capacity || !closeBarberShop) {
+  if (nbClientsInWaitingChairs < capacity && !closeBarberShop) {
     animationClientAccessEntrance(clientId);
     ++nbClientsInWaitingChairs;
     waitingChairs[nextAvailableChair] = clientId;
@@ -38,7 +38,10 @@ bool PcoSalon::accessSalon(unsigned clientId) {
       animationWakeUpBarber();
       signal(barberSleeping);
     }
-    wait(waitingChairsNotFull);
+    if (isWorkChairOccupied) {
+      wait(waitingChairsNotFull);
+    }
+    isWorkChairOccupied = true;
   } else {
     monitorOut();
     return false;
@@ -54,6 +57,10 @@ void PcoSalon::goForHairCut(unsigned clientId) {
   monitorOut();
   // Wait for the barber to be ready for the haircut
   semWaitForClientAtChair.acquire();
+
+  monitorIn();
+  wait(hairCutDone);
+  monitorOut();
 }
 
 void PcoSalon::waitingForHairToGrow(unsigned clientId) {
@@ -89,6 +96,7 @@ void PcoSalon::goToSleep() {
   // TODO
   monitorIn();
   animationBarberGoToSleep();
+  isBarberSleeping = true;
   wait(barberSleeping);
   monitorOut();
 }
@@ -102,6 +110,8 @@ void PcoSalon::pickNextClient() {
     --nbClientsInWaitingChairs;
 
     signal(waitingChairsNotFull);
+  } else {
+    isWorkChairOccupied = false;
   }
   monitorOut();
 }
@@ -115,6 +125,7 @@ void PcoSalon::beautifyClient() {
   // TODO
   monitorIn();
   animationBarberCuttingHair();
+  signal(hairCutDone);
   monitorOut();
 }
 

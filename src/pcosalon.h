@@ -187,7 +187,7 @@ protected:
 
   // Producteur-Consommateur entre le barbier et les clients
   unsigned int nextAvailableChair = 0, nextClientToServe = 0;
-  Condition waitingChairsNotFull, barberSleeping;
+  Condition waitingChairsNotFull, barberSleeping, hairCutDone;
 
   std::vector<unsigned> waitingChairs;
 
@@ -195,7 +195,7 @@ protected:
 
   PcoSemaphore semWaitForClientAtChair{0};
 
-  bool closeBarberShop{false};
+  bool closeBarberShop{false}, isWorkChairOccupied{false};
 };
 
 #endif // PCOSALON_H
