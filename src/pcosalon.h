@@ -193,7 +193,7 @@ protected:
 
   bool isBarberSleeping = false;
 
-  PcoSemaphore semWaitForClientAtChair{0};
+  PcoSemaphore semWaitForClientAtChair{0}, semWaitForBarberAtChair{0};
 
   bool closeBarberShop{false}, isWorkChairOccupied{false};
 };
