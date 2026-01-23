@@ -31,9 +31,6 @@ bool PcoSalon::accessSalon(unsigned clientId) {
     animationClientAccessEntrance(clientId);
     waitingChairs[nextAvailableChair] = clientId;
     nextAvailableChair = (nextAvailableChair + 1) % capacity;
-    std::cout << "Nombre de clients sur les chaise = "
-              << nbClientsInWaitingChairs << std::endl;
-    std::cout << "capacity = " << capacity << std::endl;
 
     // Wake up barber if sleeping
     if (isBarberSleeping) {
@@ -57,6 +54,7 @@ bool PcoSalon::accessSalon(unsigned clientId) {
 void PcoSalon::goForHairCut(unsigned clientId) {
   // TODO
   monitorIn();
+  --nbClientsInWaitingChairs;
   animationClientSitOnWorkChair(clientId);
   monitorOut();
   // Wait for the barber to be ready for the haircut
@@ -112,7 +110,6 @@ void PcoSalon::pickNextClient() {
   if (nbClientsInWaitingChairs > 0) {
     unsigned clientId = waitingChairs[nextClientToServe];
     nextClientToServe = (nextClientToServe + 1) % capacity;
-    --nbClientsInWaitingChairs;
 
     signal(waitingChairsNotFull);
   } else {
